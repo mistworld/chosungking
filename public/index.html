@@ -7882,6 +7882,27 @@
 
         }
 
+
+        body.turn-mode #turnModeTimer { animation:none; position:relative; font-variant-numeric:tabular-nums }
+        body.turn-mode #turnModeTimer.warning {color:#ffb260; border-color:#ff994a}
+        body.turn-mode #turnModeTimer[data-chance]::after {
+            content:attr(data-chance);position:absolute;bottom:4px;left:0;right:0;
+            font-size:12px;letter-spacing:.08em;color:#ffcf92;line-height:1.2;
+        }
+        body.turn-mode #consonants {position:relative}
+        body.turn-mode #consonants.active-turn {
+            border-color:#56e5b2;box-shadow:0 0 16px #36dca64d,inset 0 0 18px #36dca625;
+        }
+        body.turn-mode #consonants.timed::after {
+            content:"";position:absolute;bottom:3px;left:5%;width:90%;height:3px;
+            background:#afaaf8;border-radius:4px;transform-origin:left;
+            transform:scaleX(var(--remaining,1));pointer-events:none;
+        }
+        body.turn-mode #consonants.active-turn::after {background:#56e5b2}
+        body.turn-mode #consonants.urgent::after {background:#ffab51}
+        @media(prefers-reduced-motion:reduce){
+            body.turn-mode #consonants.timed::after {display:none}
+        }
     </style>
 
 </head>
@@ -11894,6 +11915,23 @@ function resetTurnEvents(room) {
 }
 // The server only sends the last 100 words. Advance by word identity, not list size.
 // A single poll can contain both our answer and the next player's answer.
+function lossFeedback(eliminated) {
+    if(eliminated){
+        if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+            document.body.animate?.([0,-5,4,-3,2,0].map(x=>({translate:x+'px 0'})),{duration:300});
+        const flash=document.createElement('div');
+        flash.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:2147483647;box-shadow:inset 0 0 70px #ff414177';
+        document.body.appendChild(flash);
+        flash.animate?.([{opacity:1},{opacity:0}],{duration:320,fill:'forwards'});
+        setTimeout(()=>flash.remove(),350);
+    } else {
+        const badge=document.createElement('span');
+        badge.textContent='💔 −1';
+        badge.style.cssText='z-index:5;position:absolute;top:8px;right:10px;font-size:18px;color:#ff9292;pointer-events:none';
+        document.getElementById('consonants')?.appendChild(badge);
+        setTimeout(()=>badge.remove(),650);
+    }
+}
 function turnEvents(room) {
     const me = multiplayerState.playerId;
     const words = room.usedWords || [];
@@ -11915,6 +11953,9 @@ function turnEvents(room) {
         myWord = null;
     }
     const out = new Set(room.eliminatedPlayers || []);
+    for(const [id,lives] of Object.entries(room.playerLives||{})) if(lives<0) out.add(id);
+    if(out.has(me) && !knockedOut.has(me)) lossFeedback(true);
+    else if(!out.has(me) && room.playerLives?.[me]<lastLivesSeen[me]) lossFeedback(false);
     const opponentOut = [...out].some(id => !knockedOut.has(id) && id !== me);
     const lostLife = Object.entries(room.playerLives || {}).some(
         ([id, n]) => id !== me && !out.has(id) && n < lastLivesSeen[id]);
@@ -18514,6 +18555,14 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
             const turnTimerEl = document.getElementById('turnModeTimer');
 
+            const panel=document.getElementById('consonants');
+            const mine=isMyTurn && !isEliminated;
+            panel?.classList.add('timed');
+            panel?.classList.toggle('active-turn',mine);
+            if(turnTimerEl){
+                delete turnTimerEl.dataset.chance;
+                if(mine && roomData.playerLives?.[player]===0) turnTimerEl.dataset.chance='🔥 LAST CHANCE';
+            }
             gameState.wordSubmitted=false;
             if(isMyTurn && !isEliminated) planCues(clock.end);
             const tick=()=>{
@@ -18523,6 +18572,9 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
                 }
                 const remaining=Math.max(0,Math.min(clock.duration,clock.end-Date.now()));
                 const seconds=Math.ceil(remaining/1000);
+                panel?.style.setProperty('--remaining',remaining/clock.duration);
+                panel?.classList.toggle('urgent',seconds<=2);
+                turnTimerEl?.classList.toggle('warning',seconds<=2);
                 if(turnTimerEl && Number(turnTimerEl.textContent)!==seconds) turnTimerEl.textContent=seconds;
                 if(isMyTurn && !isEliminated && !gameState.wordSubmitted) cueTick(seconds);
                 if(remaining>0) return;
@@ -18539,6 +18591,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
         }
 
         function updateGameModeUI(gameMode) {
+            if(gameMode!=='turn' || !gameState.gameRunning) document.getElementById('consonants')?.classList.remove('timed','urgent','active-turn');
 
             const isTurnMode = gameMode === 'turn';
 
