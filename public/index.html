@@ -14445,7 +14445,7 @@ async function flushScore(q=scoreQueue,final=false){
             
 
             multiplayerState.pollingInterval = setInterval(async () => {
-                const seq=++requested, roomAtRequest=multiplayerState.roomId;
+                const seq=++requested, roomAtRequest=multiplayerState.roomId, pollStarted=Date.now();
 
                 if (!multiplayerState.isMultiplayer || !multiplayerState.roomId) return;
 
@@ -14955,6 +14955,7 @@ async function flushScore(q=scoreQueue,final=false){
 
                     // 턴 전환이 실제로 발생했을 때만 처리 (중복 방지)
 
+                    if(clientRound===serverRound) retryExpiredTurn(roomData,pollStarted);
                     if (currentTurnChanged || (turnStartTimeChanged && roomData.currentTurnPlayerId)) {
 
                         console.log('[턴제] 턴 전환 감지:', roomData.currentTurnPlayerId, '이전:', multiplayerState.lastTurnPlayerId);
@@ -18400,6 +18401,30 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
         // 🆕 턴제 모드: 5초 카운트다운 타이머 시작
 
+        async function sendTurnTimeout(clock){
+            clock.expired=true;
+            clock.nextCheck=Infinity;
+            try {
+                const res=await fetch('https://api.chosungking.com/api/game-state?roomId='+multiplayerState.roomId,{
+                    method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(3500),
+                    body:JSON.stringify({action:'turn_timeout',playerId:clock.player})
+                });
+                if(!res.ok) throw Error('turn_timeout '+res.status);
+            } catch(e){console.warn('턴 종료 확인 대기',e)}
+            clock.nextCheck=Date.now();
+        }
+        function retryExpiredTurn(room,pollStarted){
+            const c=turnClock;
+            // Older workers acknowledge early timeouts without advancing. Only trust
+            // a new poll begun after the POST, never a stale or in-flight snapshot.
+            if(!c?.expired || !(pollStarted>c.nextCheck) || pollStarted<c.end+900 ||
+               c.retried || room.endTime || !room.gameStarted || !gameState.gameRunning ||
+               room.turnStartTime!==c.start || room.currentTurnPlayerId!==c.player ||
+               c.player!==multiplayerState.playerId || room.eliminatedPlayers?.includes(c.player))return;
+            c.retried=true;
+            sendTurnTimeout(c);
+        }
+
         function startTurnModeTimer(roomData) {
             cancelCues();
 
@@ -18568,11 +18593,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
                 if(remaining>0) return;
                 clearInterval(handle);
                 if(!isMyTurn || isEliminated || clock.expired || gameState.wordSubmitted) return;
-                clock.expired=true;
-                fetch('https://api.chosungking.com/api/game-state?roomId='+multiplayerState.roomId,{
-                    method:'POST',headers:{'Content-Type':'application/json'},
-                    body:JSON.stringify({action:'turn_timeout',playerId:multiplayerState.playerId})
-                }).catch(err=>console.error('턴 타임아웃 전송 실패:',err));
+                sendTurnTimeout(clock);
             };
             const handle=gameState.turnTimer=setInterval(tick,25);
             tick();

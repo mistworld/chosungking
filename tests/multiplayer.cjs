@@ -57,6 +57,15 @@ for(const duration of [10,5]){
  assert.deepEqual(sent.map(x=>x.action),['turn_timeout']);sent.length=0;
  run("startTurnModeTimer({turnStartTime:Date.now(),currentTurnPlayerId:'me',isFirstTurn:true})");
 }
+await new Promise(setImmediate);
+now=50000;
+run("startTurnModeTimer({turnStartTime:45000,currentTurnPlayerId:'me'})");
+await new Promise(setImmediate);
+run("const sameTurn={turnStartTime:45000,currentTurnPlayerId:'me',gameStarted:true};retryExpiredTurn(sameTurn,50000);retryExpiredTurn({...sameTurn,turnStartTime:50001},51400);retryExpiredTurn({...sameTurn,endTime:50001},51400)");
+assert.equal(sent.length,1);
+run("retryExpiredTurn(sameTurn,51400);retryExpiredTurn(sameTurn,53000)");
+assert.equal(sent.length,2);sent.length=0;
+console.log('PASS only retry unchanged turn after fresh confirmation');
 console.log('PASS 10s then 5s, each digit 1s, one timeout at zero');
 console.log('PASS scheduled 2s/1s, turn cancellation, fallback ticks');
 run("Object.assign(multiplayerState,{gameMode:'time'});resetScoreQueue();gameState.usedWords=['화장실'];gameState.score=4630");
