@@ -138,3 +138,15 @@ body.phone-room.phone-chat #chatContainer {
   #mpRoomModal .mp-room-title {white-space:normal;line-height:1.25;font-size:16px}
   #mpRoomModal .mp-join-btn {flex:none;padding:10px;font-size:14px}
 }
+body.phone-room.phone-short #phoneBar {z-index:110;padding-right:8px}
+body.phone-room.phone-short.turn-mode #phoneBar strong {max-width:55vw;font-size:14px}
+body.phone-room.phone-short.turn-mode #gameScreen #turnModeTimer:not(.hidden) {
+  position:fixed!important;top:var(--top)!important;right:82px!important;left:auto!important;
+  height:32px!important;line-height:30px!important;min-width:40px!important;width:auto!important;
+  padding:0 6px!important;border:none!important;background:#32365a!important;
+  z-index:155!important;box-shadow:none!important;font-size:24px!important;
+}
+body.phone-room.phone-short #turnModeTimer::after {display:none!important}
+body.phone-room.phone-short #gameScreen #consonants {flex-shrink:0}
+body.phone-room.phone-short #gameScreen #timeModeDefinition {margin:auto 0!important}
+body.phone-room.phone-short #gameScreen .input-section {margin-top:0!important}
