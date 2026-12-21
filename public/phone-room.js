@@ -7,6 +7,15 @@
   bar.id = 'phoneBar';
   bar.innerHTML = '<strong></strong><button type="button" aria-expanded="false" aria-controls="chatContainer">채팅</button>';
   document.body.append(bar);
+  const clock = document.createElement('output');
+  bar.insertBefore(clock,bar.lastChild);
+  const timer = $('turnModeTimer');
+  function mirrorTime() {
+    clock.textContent=timer.textContent+'초';
+    clock.classList.toggle('urgent',Number(timer.textContent)<=2);
+  }
+  new MutationObserver(mirrorTime).observe(timer,{childList:true});
+  mirrorTime();
   const toggle = bar.querySelector('button'), label = bar.querySelector('strong');
   const form = document.createElement('form');
   form.id = 'phoneChat';
@@ -47,12 +56,13 @@
     const style = document.body.style, height = vv?.height || innerHeight;
     style.setProperty('--phone-h',Math.floor(height)+'px');
     style.setProperty('--phone-y',(vv?.offsetTop || 0)+'px');
-    document.body.classList.toggle('phone-short',height<445);
+    document.body.classList.toggle('phone-short',height<500);
+    document.body.classList.toggle('phone-tiny',height<285);
   }
   function sync(){
-    const room = small.matches && multiplayerState.isMultiplayer && !!multiplayerState.roomId &&
-      !document.querySelector('.mp-result-modal');
-    const playing = room && !game.classList.contains('hidden');
+    const room = small.matches && multiplayerState.isMultiplayer && !!multiplayerState.roomId;
+    const result=room && !!document.querySelector('.mp-result-modal');
+    const playing = room && !result && !game.classList.contains('hidden');
     const body = document.body.classList;
     if((!room && body.contains('phone-room')) || playing !== body.contains('phone-play')) {
       openChat(false);
@@ -60,7 +70,13 @@
     }
     body.toggle('phone-room',room);
     body.toggle('phone-play',playing);
+    body.toggle('phone-results',result);
     if (!room) return;
+    if(result){
+      label.textContent='게임 결과';
+      if(document.activeElement===$('wordInput')) $('wordInput').blur();
+      return;
+    }
     const turn = multiplayerState.gameMode==='turn';
     const current=slots.querySelector('.current-turn .slot-name')?.textContent;
     const mine=$('consonants').classList.contains('active-turn');

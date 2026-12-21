@@ -8122,7 +8122,7 @@
 
                 <div class="mobile-hook">"같이 초성배틀 뜨실 분?"</div>
 
-                <div class="mobile-pc-teaser">PC에서는 짜릿한 멀티플레이가 가능해요.</div>
+                <div class="mobile-pc-teaser">폰과 PC에서 같은 방에 모여 보세요.</div>
 
                 <div class="mobile-domain">chosungking.com</div>
 
@@ -12311,7 +12311,7 @@ async function flushScore(q=scoreQueue,final=false){
 
                 document.addEventListener('touchmove', function preventScrollDuringGame(e) {
 
-                if (gameState.gameRunning && !document.body.classList.contains('phone-room')) {
+                    if (gameState.gameRunning && !document.body.classList.contains('phone-room')) {
 
                         e.preventDefault();
 
@@ -12447,9 +12447,6 @@ async function flushScore(q=scoreQueue,final=false){
 
         async function showRoomList() {
 
-            // PC가 아니어도 방 목록은 열 수 있도록 허용하되, 안내만 표시
-
-            // Mobile room list has a compact presentation.
 
 
 
