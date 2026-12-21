@@ -27,8 +27,11 @@ for(let i=1;i<=145;i++){
 }
 assert.equal(sounds.length,72);
 run("room.playerLives.other=1;turnEvents(room);turnEvents(room);room.eliminatedPlayers=['other'];turnEvents(room);turnEvents(room)");
-assert.deepEqual(sounds.slice(-2),['turndeath.mp3','out.mp3']);
+assert.deepEqual(sounds.slice(-2),['life-spent.wav','turndeath.mp3']);
 console.log('PASS 145 words / 100 visible, 72 opponent cues, no repeated events');
+run("resetTurnEvents({playerLives:{me:0,other:0}});room={playerLives:{me:0,other:3},usedWords:['가나다라']};turnEvents(room);turnEvents(room);room.playerLives.me=1;turnEvents(room);turnEvents(room);room.playerLives.me=0;turnEvents(room);room.playerLives.me=-1;turnEvents(room);turnEvents(room)");
+assert.deepEqual(sounds.slice(-4),['life-rival.wav','life-up.wav','life-spent.wav','turndeath.mp3']);
+console.log('PASS distinct rewards, spend and final elimination, no duplicates');
 const starts=[];
 c.ctxTest={state:'running',currentTime:3,createGain:()=>({connect:blank,gain:{setValueAtTime:blank,exponentialRampToValueAtTime:blank}}),createBufferSource:()=>{let rec={};starts.push(rec);return{connect:blank,frequency:{},start:t=>rec.start=t,stop:()=>rec.cancelled=true}}};
 run("ctx=ctxTest;decoded.set('turn_seconds.mp3',{});multiplayerState.lastRoomData={};startTurnModeTimer({turnStartTime:10000,currentTurnPlayerId:'me'})");
@@ -36,7 +39,7 @@ const timer=jobs.at(-1);assert.deepEqual(starts.map(r=>r.start),[6,7]);
 now=13000;timer.fn();assert.equal(elements.turnModeTimer.textContent,2);
 now=14000;timer.fn();assert.equal(elements.turnModeTimer.textContent,1);
 run("startTurnModeTimer({turnStartTime:15000,currentTurnPlayerId:'other'})");
-assert.equal(starts.length,2);assert.ok(starts.every(r=>r.cancelled));
+assert.equal(starts.length,4);assert.ok(starts.slice(0,2).every(r=>r.cancelled));assert.equal(run("cuePlan.volume"),.4);
 run("decoded.delete('turn_seconds.mp3');startTurnModeTimer({turnStartTime:15000,currentTurnPlayerId:'me'})");
 const backup=jobs.at(-1);for(now of [18000,19000,19500,20000,20100])backup.fn();
 assert.equal(sounds.filter(x=>x==='turn_seconds.mp3').length,2);

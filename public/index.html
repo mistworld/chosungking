@@ -10276,40 +10276,9 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
                         //   - 4글자 이상: 400.mp3
 
-                        if (wordLength >= 3) {
-
-                            if (wordLength === 3) {
-
-                                playScoreSound(100); // 100 110 120.mp3
-
-                            } else if (wordLength >= 4) {
-
-                                playScoreSound(400); // 400.mp3
-
-                            }
-
-                        } else {
-
-                            // 2글자는 기존 로직 유지 (생명권 유무에 따라 100/30 선택)
-
-                            if (livesEarned >= 1) {
-
-                                playScoreSound(100);
-
-                            } else {
-
-                                playScoreSound(30);
-
-                            }
-
-                        }
-
-                        
-
-// 생명권 토스트는 기존 규칙 유지 (턴제 모드: PC에서는 showTurnModeToast, 모바일에서만 showToast)
-
+                        // Life sounds follow confirmed server changes on both clients.
+                        if (livesEarned === 0) playScoreSound(30);
                         if (livesEarned >= 1) {
-
                             if (gameState.isMobile) {
 
                                 showScoreToast('❤️', `생명권 ${livesEarned}개 획득`, 0);
@@ -10322,7 +10291,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
                             // 하트 띠링! 소리 추가
 
-                            playSfxFile('heart.mp3', 1.0);
+
 
                         }
 
@@ -11844,7 +11813,7 @@ function unlockCues() {
     try {
         if (!ctx) {
             ctx = new (window.AudioContext || window.webkitAudioContext)();
-            for (const file of ['turn_seconds.mp3','turndeath.mp3','30.mp3','100 110 120.mp3','400.mp3','900.mp3','heart.mp3','out.mp3']) {
+            for (const file of ['life-up.wav','life-rival.wav','life-spent.wav','turn-ready.wav','turn_seconds.mp3','turndeath.mp3','30.mp3','100 110 120.mp3','400.mp3','900.mp3','heart.mp3','out.mp3']) {
                 fetch(file).then(r=>{if(!r.ok) throw Error(file); return r.arrayBuffer()})
                     .then(b=>ctx.decodeAudioData(b)).then(b=>{decoded.set(file,b);if(file==='turn_seconds.mp3')armCues()})
                     .catch(e=>console.warn('Audio fallback',file,e));
@@ -11884,20 +11853,20 @@ function armCues(){
         if(delay < -250 || cuePlan.done.has(s)) continue;
         const at=ctx.currentTime+Math.max(0,delay)/1000;
         try{
-            cueNodes.push(soundNode('turn_seconds.mp3',at));
+            cueNodes.push(soundNode('turn_seconds.mp3',at,cuePlan.volume));
             cuePlan.scheduled.add(s);
         }catch(e){console.warn('Cue fallback',e)}
     }
 }
-function planCues(end){
+function planCues(end,volume=1){
     cancelCues();
-    cuePlan={end,scheduled:new Set(),done:new Set()};
+    cuePlan={end,volume,scheduled:new Set(),done:new Set()};
     armCues();
 }
 function cueTick(s){
     if(!cuePlan || ![1,2].includes(s) || cuePlan.done.has(s)) return;
     cuePlan.done.add(s);
-    if(!cuePlan.scheduled.has(s) || ctx?.state!=='running') playSfxFile('turn_seconds.mp3',1);
+    if(!cuePlan.scheduled.has(s) || ctx?.state!=='running') playSfxFile('turn_seconds.mp3',cuePlan.volume);
 }
 function onSfxChange(){
     if(cuePlan) cuePlan.scheduled.clear();
@@ -11905,8 +11874,10 @@ function onSfxChange(){
 }
 function wordText(w){return typeof w==='string'?w:w?.word}
 let lastWord, myWord, knockedOut, lastLivesSeen;
+let lastRewardAt=0;
 let turnClock;
 function resetTurnEvents(room) {
+    lastRewardAt=0;
     turnClock=null;
     lastWord=wordText(room.usedWords?.at(-1));
     myWord=null;
@@ -11934,6 +11905,12 @@ function lossFeedback(eliminated) {
 }
 function turnEvents(room) {
     const me = multiplayerState.playerId;
+    const gains=Object.entries(room.playerLives||{}).filter(([id,n])=>n>lastLivesSeen[id]);
+    if(gains.length){
+        const own=gains.some(([id])=>id===me);
+        playSfxFile(own?'life-up.wav':'life-rival.wav',own ? .82 : .62);
+        lastRewardAt=Date.now();
+    }
     const words = room.usedWords || [];
     const newest = wordText(words.at(-1));
     if (newest && newest !== lastWord) {
@@ -11944,7 +11921,7 @@ function turnEvents(room) {
         } else if (myWord && wordText(words[0]) === myWord) start = 0;
         for (const w of words.slice(start)) {
             const text = wordText(w);
-            if (!text || text === myWord) continue;
+            if (!text || text === myWord || gains.length) continue;
             const special = w.hasSpecial ?? hasSpecialConsonant(text, getChosung(text));
             playScoreSound(text.length >= 5 ? 900 : text.length === 4 ? 400 :
                 (text.length === 3 || special) ? 100 : 30);
@@ -11956,11 +11933,11 @@ function turnEvents(room) {
     for(const [id,lives] of Object.entries(room.playerLives||{})) if(lives<0) out.add(id);
     if(out.has(me) && !knockedOut.has(me)) lossFeedback(true);
     else if(!out.has(me) && room.playerLives?.[me]<lastLivesSeen[me]) lossFeedback(false);
-    const opponentOut = [...out].some(id => !knockedOut.has(id) && id !== me);
+    const newlyOut = [...out].some(id=>!knockedOut.has(id));
     const lostLife = Object.entries(room.playerLives || {}).some(
-        ([id, n]) => id !== me && !out.has(id) && n < lastLivesSeen[id]);
-    if (opponentOut) playSfxFile('out.mp3', 1);
-    else if (lostLife) playSfxFile('turndeath.mp3', 1);
+        ([id, n]) => !out.has(id) && n < lastLivesSeen[id]);
+    if(newlyOut) playSfxFile('turndeath.mp3',1);
+    else if(lostLife) playSfxFile('life-spent.wav',.75);
     knockedOut = out;
     lastLivesSeen = {...room.playerLives};
 }
@@ -18463,6 +18440,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
             const start=roomData.turnStartTime;
             const player=roomData.currentTurnPlayerId;
             // Life extensions can retain the server's first-turn flag.
+            const transferred=turnClock?.player!==player;
             if (!turnClock || start!==turnClock.start || player!==turnClock.player) {
                 const first=!turnClock && roomData.isFirstTurn===true && !roomData.usedWords?.length;
                 const duration=first ? 10000 : 5000;
@@ -18564,7 +18542,17 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
                 if(mine && roomData.playerLives?.[player]===0) turnTimerEl.dataset.chance='🔥 LAST CHANCE';
             }
             gameState.wordSubmitted=false;
-            if(isMyTurn && !isEliminated) planCues(clock.end);
+            planCues(clock.end,mine ? 1 : .4);
+            if(mine && transferred && gameState.sfxEnabled){
+                const ready=()=>{
+                    if(gameState.gameRunning && clock===turnClock && !gameState.wordSubmitted &&
+                       !multiplayerState.lastRoomData?.endTime && clock.end-Date.now()>2000)
+                        playSfxFile('turn-ready.wav',.52);
+                };
+                const wait=lastRewardAt+350-Date.now();
+                if(wait>0) setTimeout(ready,wait);
+                else ready();
+            }
             const tick=()=>{
                 if(clock!==turnClock || !gameState.gameRunning || multiplayerState.lastRoomData?.endTime) {
                     clearInterval(handle);
