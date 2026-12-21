@@ -7903,6 +7903,63 @@
         @media(prefers-reduced-motion:reduce){
             body.turn-mode #consonants.timed::after {display:none}
         }
+        /* Turn board: fixed footprint, so neither feedback nor rewards shift input. */
+        #turnAnswerRow,#turnNotice {display:none}
+        body.turn-mode .container #gameScreen:has(#consonants.active-turn) {
+            border-color:#72ffb4 !important;
+            box-shadow:0 0 6px #74ffb8,0 0 26px #14ef8cb0,inset 0 0 28px #10f8a22e !important;
+            border-radius:18px;
+        }
+        body.turn-mode #consonants.active-turn {
+            outline:2px solid #83ffbf;box-shadow:0 0 18px #34f99b88,inset 0 0 28px #12fa892b
+        }
+        body.turn-mode #timeModeDefinition {
+            flex-direction:column;height:106px!important;min-height:106px!important;max-height:106px!important;
+            padding:5px 8px;gap:4px;overflow:hidden!important;background:#171932;
+        }
+        body.turn-mode #turnAnswerRow {
+            display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+            width:100%;height:52px;flex:none;gap:6px;
+        }
+        #turnAnswer {
+            font-size:clamp(28px,4.9vh,46px);line-height:1.12;font-weight:900;
+            color:white;letter-spacing:.045em;white-space:nowrap;text-shadow:0 2px 0 #070b20;
+        }
+        #turnWho {justify-self:end;color:#c4baff;font-size:14px;font-weight:800}
+        #turnWho[data-own="yes"] {color:#80ffc4}
+        #turnBonus {justify-self:start;font-weight:900;color:#ffb3cb;font-size:20px;white-space:nowrap}
+        body.turn-mode #definitionText {width:100%;font-size:16px;line-height:1.25;overflow:auto;max-height:40px;color:#d8daef}
+        body.turn-mode #turnModeUsedWords {height:154px!important;max-height:154px!important}
+        body.turn-mode #turnModeUsedWords .word-item {color:#d9dbf1!important;background:#30344e;border-color:#505875;font-size:1.04em}
+        body.turn-mode #turnModeUsedWords .word-item.recent {background:#153d37;border-color:#57d89d}
+        @media(max-height:805px){
+            body.turn-mode #turnModeTimer {padding:6px 0;margin:6px 0;font-size:50px}
+            body.turn-mode #consonants {margin:8px 0;padding-block:10px}
+            body.turn-mode #turnModeUsedWords {height:clamp(52px,calc(100dvh - 628px),148px)!important}
+            body.turn-mode #gameScreen .input-section {margin:8px 0}
+        }
+        @media(max-height:660px){
+            body.turn-mode #consonants .consonant {height:54px;font-size:30px}
+            body.turn-mode #turnModeTimer {font-size:36px}
+        }
+        body.turn-mode #turnModeUsedWords .recent {color:#87ffbb!important}
+        body.turn-mode #gameScreen .input-section {position:relative}
+        body.turn-mode #turnNotice:not(:empty) {
+            position:absolute;display:block;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);
+            width:max-content;max-width:100%;z-index:10;pointer-events:none;background:#ffcf70;color:#301730;
+            border-radius:12px;padding:6px 14px;font-size:clamp(15px,2.5vh,20px);font-weight:900;box-shadow:0 4px 16px #0006;
+        }
+        #turnNotice[data-kind="bad"] {background:#ff9eaa!important}
+        @media(max-width:540px){
+            #turnAnswer {font-size:clamp(22px,7.4vw,34px)}
+            #turnWho {font-size:12px}
+            #turnBonus {font-size:14px}
+            body.turn-mode #definitionText {font-size:14px}
+        }
+        @media(prefers-reduced-motion:no-preference){
+            body.turn-mode #consonants.active-turn {animation:turnLight .38s ease-out}
+            @keyframes turnLight {from{box-shadow:0 0 32px #45ff9b,inset 0 0 48px #46ffa570}}
+        }
     </style>
 
 </head>
@@ -8295,6 +8352,7 @@
 
             <div id="timeModeDefinition" class="definition-container">
 
+                <div id="turnAnswerRow" aria-live="polite"><span id="turnWho"></span><strong id="turnAnswer"></strong><span id="turnBonus"></span></div>
                 <div class="definition-text" id="definitionText">단어를 입력하면 뜻이 표시됩니다</div>
 
             </div>
@@ -8315,6 +8373,7 @@
 
             <div class="input-section">
 
+                <span id="turnNotice" role="status"></span>
                 <input type="text" id="wordInput" class="word-input" placeholder="단어 입력" autocomplete="off">
 
                 <button class="submit-btn" onclick="checkWord()">확인</button>
@@ -10020,6 +10079,16 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
             // 띄어쓰기 제거 후 길이 체크
 
+            if(multiplayerState.isMultiplayer && multiplayerState.gameMode==='turn'){
+                if(gameState.wordSubmitted)return;
+                const repeated=roundWords.has(turnKey(wordForGame));
+                const problem=repeated?wordForGame+' · 이미 나온 단어예요!':
+                    wordForGame.length<2?'두 글자 이상 입력하세요!':wordForGame.length>6?'여섯 글자까지 입력하세요!':
+                    !hasEnoughConsonants(wordChosung,currentChars)?'주어진 초성과 맞지 않아요!':'';
+                if(problem){
+                    turnNotice(problem,repeated?'repeat':'bad');playWrongSound();input.value='';return;
+                }
+            }
             if (wordForGame.length < 2 || wordForGame.length > 6) {
 
                 // 🆕 PC에서는 항상 updateEmoji 사용, 모바일에서만 showToast 사용
@@ -10102,54 +10171,6 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
                     // 중복 단어 체크 (클라이언트 측)
 
-                    const wordLower = wordForGame.toLowerCase();
-
-                    // 🚀 수정: usedWords가 객체 배열이므로 .word로 비교
-
-                    const isDuplicate = multiplayerState.usedWords && multiplayerState.usedWords.some(w => {
-
-                        const wordStr = typeof w === 'string' ? w : w.word;
-
-                        return wordStr === wordLower;
-
-                    });
-
-                    
-
-                    if (isDuplicate) {
-
-                        // 중복 단어 처리: 단어 뜻 영역에 메시지 표시
-
-                        updateDefinition('이미 나왔던 단어입니다');
-
-
-
-                        // 토스트 메시지 (턴제 모드: PC에서는 showTurnModeToast, 모바일에서만 showToast)
-
-                        if (gameState.isMobile) {
-
-                            showScoreToast('😓', '이미 나왔던 단어입니다', 0);
-
-                        } else {
-
-                            showTurnModeToast('😓', '이미 나왔던 단어입니다');
-
-                        }
-
-                        playWrongSound();
-
-                        input.value = '';
-
-                        return;
-
-                    }
-
-                    
-
-                    // 턴제 모드에서는 서버에서 턴 확인 및 단어 제출
-
-                    // 🚀 속도 개선: 타임아웃 2초 설정
-
                     const controller = new AbortController();
 
                     const timeoutId = setTimeout(() => controller.abort(), 2000);
@@ -10180,18 +10201,8 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
                         if (error.name === 'AbortError') {
 
-                            updateDefinition('요청 시간 초과 (2초)');
-
-                            if (gameState.isMobile && !isPC()) {
-
-                                showScoreToast('⏱️', '응답이 너무 느립니다', 0);
-
-                            } else {
-
-                                showTurnModeToast('⏱️', '응답이 너무 느립니다');
-
-                            }
-
+                            if(generationAtInput!==gameGeneration||turnAtInput!==multiplayerState.lastTurnStartTime)return;
+                            turnNotice('사전 응답 지연 · 다시 입력하세요');
                             playWrongSound();
 
                             input.value = '';
@@ -10219,113 +10230,12 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
 
                     if (data.valid) {
+                        // Display the word and its definition only after room confirmation.
 
-                        // 단어 뜻 표시 (API 응답 구조에 맞게 수정)
-
-                        if (data.definitions && data.definitions.length > 0 && data.definitions[0].definition) {
-
-                            updateDefinition(data.definitions[0].definition);
-
-                        } else if (data.definition) {
-
-                            // 하위 호환성
-
-                            updateDefinition(data.definition);
-
-                        }
-
-                        
-
-                        // 생명권 획득 계산 (효과음/토스트용)
-
-                        const wordLength = wordForGame.length;
-
-                        const hasSpecial = hasSpecialConsonant(wordForGame, currentChars);
-
-                        let livesEarned = 0;
-
-                        if (wordLength === 2 && hasSpecial) {
-
-                            livesEarned = 1; // 2글자 + 특별초성
-
-                        } else if (wordLength === 2) {
-
-                            livesEarned = 0; // 2글자 일반
-
-                        } else if (wordLength === 3) {
-
-                            livesEarned = 1; // 3글자
-
-                        } else if (wordLength === 4) {
-
-                            livesEarned = 3; // 4글자
-
-                        } else if (wordLength >= 5) {
-
-                            livesEarned = 5; // 5글자+
-
-                        }
-
-                        
-
-                        // 효과음 재생 규칙 (턴제 전용):
-
-                        // - 3글자 이상 맞췄을 때만 점수 효과음
-
-                        //   - 3글자: 100 110 120.mp3
-
-                        //   - 4글자 이상: 400.mp3
-
-                        // Life sounds follow confirmed server changes on both clients.
-                        if (livesEarned === 0) playScoreSound(30);
-                        if (livesEarned >= 1) {
-                            if (gameState.isMobile) {
-
-                                showScoreToast('❤️', `생명권 ${livesEarned}개 획득`, 0);
-
-                            } else {
-
-                                showTurnModeToast('❤️', `생명권 ${livesEarned}개 획득`);
-
-                            }
-
-                            // 하트 띠링! 소리 추가
-
-
-
-                        }
-
-                        
-
-                        myWord=wordForGame.toLowerCase();
+                        myWord=turnKey(wordForGame);
+                        const submission=pendingTurn={start:turnAtInput,definition:data.definitions?.[0]?.definition||data.definition||''};
+                        input.value='';
                         cancelCues();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                        
-
-                        // 서버에 단어 제출
-
-                        console.log('[턴제] 단어 제출:', wordForGame, '플레이어:', multiplayerState.players.length);
-
-                        
-
-                        // 🆕 단어 제출 플래그 설정 (turn_timeout 중복 방지)
-
                         gameState.wordSubmitted = true;
 
                         
@@ -10359,56 +10269,16 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
                         
 
-                        if (submitResponse.ok) {
-
-                            console.log('[턴제] 단어 제출 성공, 턴 전환 대기');
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                        } else throw Error("submit_word "+submitResponse.status);
-
-                        
-
-                        // 입력 필드 초기화
-
-                        input.value = '';
-
+                        if(generationAtInput!==gameGeneration||pendingTurn!==submission||!gameState.gameRunning)return;
+                        if(!submitResponse.ok)throw Error('submit_word '+submitResponse.status);
+                        submission.ack=Date.now();
                         input.focus();
 
                     } else {
 
                         // 오답 처리: 단어 뜻 영역에 메시지 표시
 
-                        updateDefinition('사전에 없는 단어입니다');
-
-                        
-
-                        // 토스트 메시지 (턴제 모드: PC에서는 showTurnModeToast, 모바일에서만 showToast)
-
-                        if (gameState.isMobile) {
-
-                            showScoreToast('😓', '사전에 없는 단어입니다', 0);
-
-                        } else {
-
-                            showTurnModeToast('😓', '사전에 없는 단어입니다');
-
-                        }
-
+                        turnNotice(wordForGame+' · 사전에 없는 단어예요!');
                         playWrongSound();
 
                         input.value = '';
@@ -10504,6 +10374,8 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
                     gameState.usedWords.push(wordForGame);
                     scheduleTimeScoreSync();
+                    if(multiplayerState.isMultiplayer && multiplayerState.lastRoomData)
+                        updateScoreboard(multiplayerState.lastRoomData);
 
 
 
@@ -10606,7 +10478,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
             } catch (error) {
                 if(generationAtInput!==gameGeneration) return;
                 if(multiplayerState.gameMode==='turn' && turnAtInput===multiplayerState.lastTurnStartTime && gameState.wordSubmitted){
-                    gameState.wordSubmitted=false;myWord=null;
+                    gameState.wordSubmitted=false;myWord=null;pendingTurn=null;turnNotice('전송 오류 · 다시 입력하세요');
                     if(gameState.gameRunning && multiplayerState.lastRoomData) startTurnModeTimer(multiplayerState.lastRoomData);
                 }
 
@@ -11813,7 +11685,7 @@ function unlockCues() {
     try {
         if (!ctx) {
             ctx = new (window.AudioContext || window.webkitAudioContext)();
-            for (const file of ['life-up.wav','life-rival.wav','life-spent.wav','turn-ready.wav','turn_seconds.mp3','turndeath.mp3','30.mp3','100 110 120.mp3','400.mp3','900.mp3','heart.mp3','out.mp3']) {
+            for (const file of ['turn-tap.wav','life-up.wav','life-rival.wav','life-spent.wav','turn-ready.wav','turn_seconds.mp3','turndeath.mp3','30.mp3','100 110 120.mp3','400.mp3','900.mp3','heart.mp3','out.mp3']) {
                 fetch(file).then(r=>{if(!r.ok) throw Error(file); return r.arrayBuffer()})
                     .then(b=>ctx.decodeAudioData(b)).then(b=>{decoded.set(file,b);if(file==='turn_seconds.mp3')armCues()})
                     .catch(e=>console.warn('Audio fallback',file,e));
@@ -11875,11 +11747,63 @@ function onSfxChange(){
 function wordText(w){return typeof w==='string'?w:w?.word}
 let lastWord, myWord, knockedOut, lastLivesSeen;
 let lastRewardAt=0;
+const roundWords=new Set();
+const turnKey=w=>(wordText(w)||'').normalize('NFC').replace(/\s+/g,'').toLowerCase();
+let noticeTimer, bonusTimer, pendingTurn, definitionFetch;
+function turnNotice(message='',kind='bad'){
+    const el=document.getElementById('turnNotice');
+    clearTimeout(noticeTimer);
+    el.textContent=message; el.dataset.kind=kind;
+    if(message) noticeTimer=setTimeout(()=>el.textContent='',1350);
+}
+function turnBonus(value){
+    const el=document.getElementById('turnBonus');
+    clearTimeout(bonusTimer);
+    el.textContent=value>0?'❤️ +'+value:value<0?'💔 −1':'';
+    if(!value)return;
+    if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+        el.animate?.([{transform:'translateY(8px)',opacity:0},{transform:'translateY(0)',opacity:1,offset:.16},{opacity:1,offset:.68},{transform:'translateY(-14px)',opacity:0}],{duration:1100});
+    bonusTimer=setTimeout(()=>el.textContent='',1100);
+}
+function showTurnAnswer(word,who='',reward=0,definition=''){
+    const answer=document.getElementById('turnAnswer'),label=document.getElementById('turnWho');
+    answer.textContent=word||'';
+    label.textContent=who;
+    label.dataset.own=who==='나'?'yes':'no';
+    turnNotice();turnBonus(reward);
+    definitionFetch?.abort();
+    updateDefinition(definition||'');
+    if(!word)return;
+    if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+        answer.animate?.([{transform:'scale(.86)'},{transform:'scale(1.07)',offset:.52},{transform:'scale(1)'}],{duration:215});
+    if(who!=='상대'||definition||multiplayerState.gameMode!=='turn')return;
+    const controller=definitionFetch=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),1800);
+    fetch('https://api.chosungking.com/api/validate-word',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({word}),signal:controller.signal})
+        .then(r=>r.ok?r.json():null).then(data=>{
+            if(!controller.signal.aborted && gameState.gameRunning && answer.textContent===word)
+                updateDefinition(data?.definitions?.[0]?.definition||data?.definition||'');
+        }).catch(()=>{}).finally(()=>clearTimeout(timeout));
+}
+function checkTurnAck(room,pollStarted){
+    const p=pendingTurn;
+    if(!gameState.gameRunning||!p||!p.ack||pollStarted<=p.ack+350||room.endTime||room.turnStartTime!==p.start||
+        room.currentTurnPlayerId!==multiplayerState.playerId||!gameState.wordSubmitted)return;
+    pendingTurn=null;myWord=null;
+    turnNotice('정답 미반영 · 다른 단어를 입력하세요','repeat');
+    startTurnModeTimer(room);
+}
 let turnClock;
 function resetTurnEvents(room) {
     lastRewardAt=0;
     turnClock=null;
     lastWord=wordText(room.usedWords?.at(-1));
+    roundWords.clear();
+    for(const w of room.usedWords||[]) roundWords.add(turnKey(w));
+    pendingTurn=null;
+    showTurnAnswer(lastWord);
+    document.getElementById('consonants').classList.remove('active-turn','urgent','timed');
     myWord=null;
     knockedOut=new Set(room.eliminatedPlayers||[]);
     lastLivesSeen={...room.playerLives};
@@ -11896,11 +11820,7 @@ function lossFeedback(eliminated) {
         flash.animate?.([{opacity:1},{opacity:0}],{duration:320,fill:'forwards'});
         setTimeout(()=>flash.remove(),350);
     } else {
-        const badge=document.createElement('span');
-        badge.textContent='💔 −1';
-        badge.style.cssText='z-index:5;position:absolute;top:8px;right:10px;font-size:18px;color:#ff9292;pointer-events:none';
-        document.getElementById('consonants')?.appendChild(badge);
-        setTimeout(()=>badge.remove(),650);
+        turnBonus(-1);
     }
 }
 function turnEvents(room) {
@@ -11912,8 +11832,13 @@ function turnEvents(room) {
         lastRewardAt=Date.now();
     }
     const words = room.usedWords || [];
+    for(const word of words)roundWords.add(turnKey(word));
     const newest = wordText(words.at(-1));
     if (newest && newest !== lastWord) {
+        const own=turnKey(newest)===myWord;
+        const gain=gains.find(([id])=>own ? id===me : id!==me);
+        showTurnAnswer(newest,own?'나':'상대',gain?gain[1]-lastLivesSeen[gain[0]]:0,own?pendingTurn?.definition:'');
+        pendingTurn=null;
         let start = words.length - 1;
         if (lastWord) {
             const previous = words.map(wordText).lastIndexOf(lastWord);
@@ -11921,8 +11846,10 @@ function turnEvents(room) {
         } else if (myWord && wordText(words[0]) === myWord) start = 0;
         for (const w of words.slice(start)) {
             const text = wordText(w);
-            if (!text || text === myWord || gains.length) continue;
+            if (!text || gains.length) continue;
             const special = w.hasSpecial ?? hasSpecialConsonant(text, getChosung(text));
+            if(text.length===2 && !special){if(text===newest)playSfxFile('turn-tap.wav',.56);continue}
+            if(text===myWord)continue;
             playScoreSound(text.length >= 5 ? 900 : text.length === 4 ? 400 :
                 (text.length === 3 || special) ? 100 : 30);
         }
@@ -12950,11 +12877,7 @@ async function flushScore(q=scoreQueue,final=false){
 
                 multiplayerState.players = roomData.players || [];
 
-                if (multiplayerState.gameMode !== 'turn') {
-
-                    resetChatState();
-
-                }
+                resetChatState();
 
                 
 
@@ -13314,11 +13237,7 @@ async function flushScore(q=scoreQueue,final=false){
 
                 multiplayerState.gameMode = roomData.gameMode || 'time';
 
-                if (multiplayerState.gameMode !== 'turn') {
-
-                    resetChatState();
-
-                }
+                resetChatState();
 
                 updateGameModeUI(multiplayerState.gameMode);
 
@@ -14955,7 +14874,7 @@ async function flushScore(q=scoreQueue,final=false){
 
                     // 턴 전환이 실제로 발생했을 때만 처리 (중복 방지)
 
-                    if(clientRound===serverRound) retryExpiredTurn(roomData,pollStarted);
+                    if(clientRound===serverRound){checkTurnAck(roomData,pollStarted);retryExpiredTurn(roomData,pollStarted)}
                     if (currentTurnChanged || (turnStartTimeChanged && roomData.currentTurnPlayerId)) {
 
                         console.log('[턴제] 턴 전환 감지:', roomData.currentTurnPlayerId, '이전:', multiplayerState.lastTurnPlayerId);
@@ -15072,7 +14991,7 @@ async function flushScore(q=scoreQueue,final=false){
 
                             : [];
 
-                        multiplayerState.usedWords = limitedUsedWords; // 클라이언트에서 중복 체크용 (최근 100개만)
+                        multiplayerState.usedWords = limitedUsedWords; // 화면 표시용
 
 
 
@@ -15589,7 +15508,15 @@ async function flushScore(q=scoreQueue,final=false){
 
             }
 
-            const playerWords = roomData.playerWords || {};
+            let playerWords = roomData.playerWords || {};
+            if(!isTurnMode && gameState.gameRunning && !roomData.endTime &&
+                multiplayerState.currentRound===(roomData.roundNumber||0)){
+                const id=multiplayerState.playerId;
+                if(gameState.score>(scores[id]||0) || (gameState.score===(scores[id]||0) && gameState.usedWords.length>(playerWords[id]?.length||0))){
+                    scores={...scores,[id]:gameState.score};
+                    playerWords={...playerWords,[id]:gameState.usedWords.map(word=>({word,score:calculateScore(word,getChosung(word)).total}))};
+                }
+            }
 
             
 
@@ -15749,9 +15676,9 @@ async function flushScore(q=scoreQueue,final=false){
 
                 const isMe = player.id === multiplayerState.playerId;
 
-                const isCurrentTurn = isTurnMode && roomData.currentTurnPlayerId === player.id;
+                const isCurrentTurn = isTurnMode && roomData.currentTurnPlayerId === player.id && !(roomData.playerLives?.[player.id]<0);
 
-                const isEliminated = isTurnMode && isGameStarted && eliminatedSet.has(player.id);
+                const isEliminated = isTurnMode && (roomData.playerLives?.[player.id]<0 || (isGameStarted && eliminatedSet.has(player.id)));
 
                 
 
@@ -15775,7 +15702,7 @@ async function flushScore(q=scoreQueue,final=false){
 
                     let statusText = '';
 
-                    if (isCurrentTurn) {
+                    if (isCurrentTurn && lives>=0 && !isEliminated) {
 
                         statusText = '🟢';
 
@@ -15821,7 +15748,7 @@ async function flushScore(q=scoreQueue,final=false){
 
                                     <span class="icon" style="color: #6bff6b; filter: hue-rotate(120deg) saturate(1.5) brightness(1.2);">❤️</span>
 
-                                    <span>생명권 <span class="lives-count">${lives}</span>개</span>
+                                    <span>${lives<0?'탈락':'생명권 <span class="lives-count">'+lives+'</span>개'}</span>
 
                                 </div>
 
@@ -16297,6 +16224,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
         let lastChatPollAt = 0;
 
         function resetChatState() {
+            lastChatPollAt=0;
 
             lastChatTimestamp = 0;
 
@@ -16364,7 +16292,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
             // 새로운 메시지만 추가
 
-            const newMessages = serverMessages.filter(msg => msg.timestamp > lastChatTimestamp);
+            const newMessages = serverMessages.filter(msg => msg.timestamp > lastChatTimestamp && msg.timestamp >= (multiplayerState.lastRoomData?.createdAt||0));
 
             if (newMessages.length === 0) return;
 
@@ -17576,7 +17504,15 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
 
 
-                // showToast('새로운 게임을 시작합니다...'); // 제거
+
+                document.getElementById('timer').textContent='180';
+                document.getElementById('score').textContent='0';
+                document.getElementById('turnModeTimer').textContent='10';
+                document.getElementById('playerSlotsLeft').innerHTML='';
+                showTurnAnswer('');
+                updateTurnModeUsedWords([]);
+                document.getElementById('consonants').classList.remove('active-turn','urgent','timed');
+
 
 
 
@@ -18567,6 +18503,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
                 if(mine && roomData.playerLives?.[player]===0) turnTimerEl.dataset.chance='🔥 LAST CHANCE';
             }
             gameState.wordSubmitted=false;
+            if(pendingTurn && pendingTurn.start!==start){pendingTurn=null;myWord=null}
             planCues(clock.end,mine ? 1 : .4);
             if(mine && transferred && gameState.sfxEnabled){
                 const ready=()=>{
@@ -18784,11 +18721,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
             stopPolling();
 
-            if (multiplayerState.gameMode !== 'turn') {
-
-                resetChatState();
-
-            }
+            resetChatState();
 
             
 
