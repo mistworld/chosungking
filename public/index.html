@@ -9863,6 +9863,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
 
         async function checkWord() {
+            const generationAtInput=gameGeneration, turnAtInput=multiplayerState.lastTurnStartTime;
 
             const input = document.getElementById('wordInput');
 
@@ -10191,6 +10192,8 @@ Tip) 세글자 이상 + 특별초성 활용하기!
                     }
 
                     const data = await response.json();
+                    if (generationAtInput!==gameGeneration || !gameState.gameRunning || turnAtInput!==multiplayerState.lastTurnStartTime) return;
+                    if(gameState.wordSubmitted)return;
 
 
 
@@ -10304,23 +10307,24 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
                         
 
-                        // 🆕 자신이 단어를 입력했으므로 lastUsedWordsCount 업데이트 (상대방 효과음 중복 방지)
+                        myWord=wordForGame.toLowerCase();
+                        cancelCues();
 
-                        if (multiplayerState.usedWords) {
 
-                            multiplayerState.lastUsedWordsCount = multiplayerState.usedWords.length + 1; // +1은 서버에 추가될 예정
 
-                        }
 
-                        // 🆕 자신이 방금 입력했다는 플래그 설정 (폴링에서 중복 효과음 방지)
 
-                        multiplayerState.justSubmittedWord = true;
 
-                        setTimeout(() => {
 
-                            multiplayerState.justSubmittedWord = false;
 
-                        }, 1000); // 1초 후 플래그 해제 (폴링 주기 고려)
+
+
+
+
+
+
+
+
 
                         
 
@@ -10339,6 +10343,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
                         const submitResponse = await fetch(`https://api.chosungking.com/api/game-state?roomId=${multiplayerState.roomId}`, {
 
                             method: 'POST',
+                                signal:AbortSignal.timeout(2200),
 
                             headers: { 'Content-Type': 'application/json' },
 
@@ -10368,23 +10373,23 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
                             console.log('[턴제] 단어 제출 성공, 턴 전환 대기');
 
-                            // 🆕 단어 제출 후 서버 처리 시간을 고려하여 폴링 강제 실행
 
-                            if (gameState.pollingAbortController) {
 
-                                gameState.pollingAbortController.abort(); // 기존 폴링 취소
 
-                            }
 
-                            // 서버에서 턴 전환이 완료될 시간을 고려하여 폴링 시작
 
-                            setTimeout(() => {
 
-                                startPolling();
 
-                            }, 300); // 300ms 후 폴링 (서버 처리 시간 고려)
 
-                        }
+
+
+
+
+
+
+
+
+                        } else throw Error("submit_word "+submitResponse.status);
 
                         
 
@@ -10495,6 +10500,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
                 }
 
                 const data = await response.json();
+                if(generationAtInput!==gameGeneration || !gameState.gameRunning || gameState.usedWords.includes(wordForGame)) return;
 
 
 
@@ -10507,6 +10513,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
                     gameState.score += score.total;
 
                     gameState.usedWords.push(wordForGame);
+                    scheduleTimeScoreSync();
 
 
 
@@ -10607,6 +10614,11 @@ Tip) 세글자 이상 + 특별초성 활용하기!
                 }
 
             } catch (error) {
+                if(generationAtInput!==gameGeneration) return;
+                if(multiplayerState.gameMode==='turn' && turnAtInput===multiplayerState.lastTurnStartTime && gameState.wordSubmitted){
+                    gameState.wordSubmitted=false;myWord=null;
+                    if(gameState.gameRunning && multiplayerState.lastRoomData) startTurnModeTimer(multiplayerState.lastRoomData);
+                }
 
                 if (gameState.isMobile) {
 
@@ -10629,6 +10641,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
 
         function startGame() {
+            ++gameGeneration; resetScoreQueue(); cancelCues();
 
             // 멀티플레이 점수 팝업/단어 카운트 초기화
 
@@ -11389,6 +11402,7 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
         function toggleSFX() {
 
             gameState.sfxEnabled = !gameState.sfxEnabled;
+            onSfxChange();
 
             document.getElementById('sfxBtn').classList.toggle('active');
 
@@ -11533,6 +11547,7 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
         function toggleModalSFX() {
 
             gameState.sfxEnabled = !gameState.sfxEnabled;
+            onSfxChange();
 
             syncSettingsModal();
 
@@ -11636,7 +11651,7 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
 
                 });
 
-                ['typing.mp3', 'tick.mp3', 'finished.mp3'].forEach((file) => {
+                ['typing.mp3', 'tick.mp3','turn_seconds.mp3', 'finished.mp3'].forEach((file) => {
 
                     if (!sfxPool[file]) {
 
@@ -11695,6 +11710,9 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
         function playSfxFile(file, volume) {
 
             if (!gameState.sfxEnabled) return;
+            if(ctx?.state==='running' && decoded.has(file)){
+                try{ soundNode(file,ctx.currentTime,volume);return }catch(e){console.warn('Sound fallback',file,e)}
+            }
 
             try {
 
@@ -11740,7 +11758,7 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
 
                 audio.currentTime = 0;
 
-                audio.play().catch(() => {});
+                audio.play().catch(e => console.warn('SFX',file,e.name));
 
             } catch (e) {}
 
@@ -11748,127 +11766,309 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
 
 
 
-        function playBGM() {
-
-            try {
-
-                if (!audioUnlocked) unlockAudioOnce();
-
-// 시간제 모드: background.mp3와 background2.mp3 교대
-
-                let bgmFile = (gameState.roundCount % 2 === 1) ? 'background.mp3' : 'background2.mp3';
-
-                
-
-                // 🔥 턴제 모드면 턴제 브금으로 강제 고정!
-
-                if (multiplayerState.gameMode === 'turn') {
-
-                    bgmFile = 'turn_background.mp3';
-
-                }
-
-
-
-                // ✅ 버그 수정: BGM을 sfxCache 인스턴스로 재사용하면 일부 기기에서 "2초 루프" 현상 발생
-
-                // 원래 방식으로 되돌리되, 같은 곡이 이미 재생 중이면 재호출만 무시
-
-                const currentFile = bgmAudio && bgmAudio.__cskFile;
-
-                if (bgmAudio && currentFile === bgmFile && !bgmAudio.paused) return;
-
-
-
-                try {
-
-                    if (bgmAudio) {
-
-                        bgmAudio.pause();
-
-                        bgmAudio.currentTime = 0;
-
-                    }
-
-                } catch (e) {}
-
-
-
-                bgmAudio = new Audio(bgmFile);
-
-                bgmAudio.__cskFile = bgmFile;
-
-                bgmAudio.preload = 'auto';
-
-                bgmAudio.loop = true;
-
-                bgmAudio.volume = (gameState.bgmVolume ?? (bgmFile === 'background2.mp3' ? 0.4 : 0.3));
-
-
-
-                // loop 보조(일부 WebView에서 loop가 불안정한 경우 대비)
-
-                try {
-
-                    bgmAudio.onended = () => {
-
-                        try {
-
-                            bgmAudio.currentTime = 0;
-
-                            bgmAudio.play().catch(() => {});
-
-                        } catch (e) {}
-
-                    };
-
-                } catch (e) {}
-
-
-
-                bgmAudio.play().catch(() => {});
-
-            } catch (e) {}
-
+/* Web client reliability patch. Loaded in the game's main scope. */
+let fadeHandle, musicWanted = false, musicVersion = 0, musicRetry;
+function tryMusic(track, version, attempt=0) {
+    if (!track || !musicWanted || !gameState.bgmEnabled || version !== musicVersion) return;
+    track.play().catch(err => {
+        if (!musicWanted || version !== musicVersion) return;
+        console.warn('BGM playback', err.name);
+        if (attempt < 2 && err.name !== 'NotAllowedError') {
+            clearTimeout(musicRetry);
+            musicRetry = setTimeout(()=>tryMusic(track, version, attempt+1), 500*(attempt+1));
         }
-
-
-
-        function stopBGM() {
-
-            if (bgmAudio) {
-
-                bgmAudio.pause();
-
-                bgmAudio.currentTime = 0;
-
+    });
+}
+function playBGM() {
+    if (!gameState.bgmEnabled) return;
+    clearInterval(fadeHandle);
+    clearTimeout(musicRetry);
+    const file = multiplayerState.gameMode === 'turn' ? 'turn_background.mp3'
+        : gameState.roundCount % 2 === 1 ? 'background.mp3' : 'background2.mp3';
+    if (bgmAudio?.__cskFile !== file) {
+        bgmAudio?.pause();
+        bgmAudio = new Audio(file);
+        bgmAudio.loop = true;
+        bgmAudio.__cskFile = file;
+    }
+    musicWanted = true;
+    bgmAudio.volume = gameState.bgmVolume ?? (file === 'background2.mp3' ? .4 : .3);
+    if (bgmAudio.paused) tryMusic(bgmAudio, ++musicVersion);
+}
+function stopBGM() {
+    musicWanted = false;
+    ++musicVersion;
+    clearInterval(fadeHandle);
+    clearTimeout(musicRetry);
+    if (bgmAudio) {
+        bgmAudio.pause();
+        bgmAudio.currentTime = 0;
+    }
+}
+function fadeOutBGM() {
+    if (!bgmAudio) return;
+    musicWanted = false;
+    const track = bgmAudio, v = ++musicVersion;
+    clearInterval(fadeHandle);
+    const handle = fadeHandle = setInterval(()=>{
+        if (v !== musicVersion || track !== bgmAudio) return clearInterval(handle);
+        track.volume = Math.max(0,track.volume - .05);
+        if (!track.volume) stopBGM();
+    },200);
+}
+let ctx, cuePlan, cueNodes=[];
+const decoded = new Map();
+function unlockCues() {
+    if (musicWanted && bgmAudio?.paused) tryMusic(bgmAudio,musicVersion);
+    try {
+        if (!ctx) {
+            ctx = new (window.AudioContext || window.webkitAudioContext)();
+            for (const file of ['turn_seconds.mp3','turndeath.mp3','30.mp3','100 110 120.mp3','400.mp3','900.mp3','heart.mp3','out.mp3']) {
+                fetch(file).then(r=>{if(!r.ok) throw Error(file); return r.arrayBuffer()})
+                    .then(b=>ctx.decodeAudioData(b)).then(b=>{decoded.set(file,b);if(file==='turn_seconds.mp3')armCues()})
+                    .catch(e=>console.warn('Audio fallback',file,e));
             }
-
+            ctx.onstatechange=()=>{if(ctx.state==='running') armCues()};
         }
+        if(ctx.state==='suspended') ctx.resume().catch(e=>console.warn('Audio suspended',e));
+    } catch(e) { console.warn('Web Audio unavailable',e) }
+}
+for(const event of ['pointerdown','keydown','touchstart']) window.addEventListener(event,unlockCues,true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden && gameState.gameRunning) unlockCues()});
+function soundNode(file,when,vol=1) {
+    const gain=ctx.createGain();
+    gain.connect(ctx.destination);
+    const level=(gameState.sfxVolume ?? 1)*vol;
+    gain.gain.value=level;
+    const buffer=decoded.get(file);
+    const src=ctx.createBufferSource();
+    src.buffer=buffer;
+    src.connect(gain);
+    src.start(when);
 
-
-
-        function fadeOutBGM() {
-
-            if (!bgmAudio) return;
-
-            const fadeInterval = setInterval(() => {
-
-                if (bgmAudio.volume > 0.05) {
-
-                    bgmAudio.volume -= 0.05;
-
-                } else {
-
-                    clearInterval(fadeInterval);
-
-                    bgmAudio.volume = 0;
-
-                }
-
-            }, 200);
-
+    return src;
+}
+function cancelCues(clear=true){
+    for(const n of cueNodes) try{ n.stop() }catch{}
+    cueNodes=[];
+    if(clear) cuePlan=null;
+}
+function armCues(){
+    cancelCues(false);
+    cuePlan?.scheduled.clear();
+    if(!cuePlan || !gameState.sfxEnabled || ctx?.state!=='running' || !decoded.has('turn_seconds.mp3')) return;
+    const now=Date.now();
+    for(const s of [2,1]){
+        const delay=cuePlan.end-now-s*1000;
+        if(delay < -250 || cuePlan.done.has(s)) continue;
+        const at=ctx.currentTime+Math.max(0,delay)/1000;
+        try{
+            cueNodes.push(soundNode('turn_seconds.mp3',at));
+            cuePlan.scheduled.add(s);
+        }catch(e){console.warn('Cue fallback',e)}
+    }
+}
+function planCues(end){
+    cancelCues();
+    cuePlan={end,scheduled:new Set(),done:new Set()};
+    armCues();
+}
+function cueTick(s){
+    if(!cuePlan || ![1,2].includes(s) || cuePlan.done.has(s)) return;
+    cuePlan.done.add(s);
+    if(!cuePlan.scheduled.has(s) || ctx?.state!=='running') playSfxFile('turn_seconds.mp3',1);
+}
+function onSfxChange(){
+    if(cuePlan) cuePlan.scheduled.clear();
+    armCues();
+}
+function wordText(w){return typeof w==='string'?w:w?.word}
+let lastWord, myWord, knockedOut, lastLivesSeen;
+function resetTurnEvents(room) {
+    lastWord=wordText(room.usedWords?.at(-1));
+    myWord=null;
+    knockedOut=new Set(room.eliminatedPlayers||[]);
+    lastLivesSeen={...room.playerLives};
+}
+// The server only sends the last 100 words. Advance by word identity, not list size.
+// A single poll can contain both our answer and the next player's answer.
+function turnEvents(room) {
+    const me = multiplayerState.playerId;
+    const words = room.usedWords || [];
+    const newest = wordText(words.at(-1));
+    if (newest && newest !== lastWord) {
+        let start = words.length - 1;
+        if (lastWord) {
+            const previous = words.map(wordText).lastIndexOf(lastWord);
+            if (previous >= 0) start = previous + 1;
+        } else if (myWord && wordText(words[0]) === myWord) start = 0;
+        for (const w of words.slice(start)) {
+            const text = wordText(w);
+            if (!text || text === myWord) continue;
+            const special = w.hasSpecial ?? hasSpecialConsonant(text, getChosung(text));
+            playScoreSound(text.length >= 5 ? 900 : text.length === 4 ? 400 :
+                (text.length === 3 || special) ? 100 : 30);
         }
+        lastWord = newest;
+        myWord = null;
+    }
+    const out = new Set(room.eliminatedPlayers || []);
+    const opponentOut = [...out].some(id => !knockedOut.has(id) && id !== me);
+    const lostLife = Object.entries(room.playerLives || {}).some(
+        ([id, n]) => id !== me && !out.has(id) && n < lastLivesSeen[id]);
+    if (opponentOut) playSfxFile('out.mp3', 1);
+    else if (lostLife) playSfxFile('turndeath.mp3', 1);
+    knockedOut = out;
+    lastLivesSeen = {...room.playerLives};
+}
+let gameGeneration=0, pollEpoch=0, chatBusy=false;
+// Keep updates ordered. Only an acknowledged score can suppress a retry.
+let scoreQueue;
+function resetScoreQueue(){
+    clearTimeout(scoreQueue?.timer);
+    scoreQueue={acked:0,flight:null,timer:null};
+}
+function scheduleTimeScoreSync(){
+    if(!multiplayerState.isMultiplayer || multiplayerState.gameMode==='turn' || !multiplayerState.roomId) return;
+    const q=scoreQueue;
+    if(!q || q.timer || q.flight || gameState.score<=q.acked) return;
+    q.timer=setTimeout(()=>flushScore(q),150);
+}
+async function flushScore(q=scoreQueue,final=false){
+    if(!q || q!==scoreQueue || multiplayerState.gameMode==='turn') return;
+    clearTimeout(q.timer); q.timer=null;
+    if(q.flight) await q.flight;
+    if(q!==scoreQueue || gameState.score<=q.acked) return;
+    if(q.flight) return q.flight;
+    const value=gameState.score;
+    q.flight=updatePlayerScore().then(ok=>{if(ok) q.acked=value}).finally(()=>q.flight=null);
+    await q.flight;
+    if(q!==scoreQueue) return;
+    if(gameState.score>q.acked){
+        if(final) return flushScore(q,false);
+        if(gameState.gameRunning) q.timer=setTimeout(()=>flushScore(q),q.acked<value?1000:150);
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -12130,7 +12330,7 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
 
             input.addEventListener('keydown', (e) => {
 
-                if (e.key === 'Enter') {
+                if (e.key === 'Enter' && !e.isComposing && e.keyCode!==229 && !e.repeat) {
 
                     e.preventDefault();
 
@@ -12254,7 +12454,7 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
 
             // 🆕 턴제 효과음 추적 (상대방 효과음 재생용)
 
-            lastUsedWordsCount: 0, // 이전 usedWords 배열 길이
+
 
             lastTurnCounts: {}, // 이전 turnCount 상태
 
@@ -13601,6 +13801,17 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
         // 활성 게임 참여 함수
 
         function joinActiveGame(roomData) {
+            if(gameState.gameRunning && roomData.startTime && activeStart===roomData.startTime && activeRoom===multiplayerState.roomId && multiplayerState.currentRound===(roomData.roundNumber||0)) return;
+            activeStart=roomData.startTime; activeRoom=multiplayerState.roomId;
+            ++gameGeneration;
+            cancelCues(); resetScoreQueue(); resetTurnEvents(roomData);
+            multiplayerState.usedWords=(roomData.usedWords||[]).slice(-100);
+            multiplayerState.lastRoomData=roomData;
+            multiplayerState.lastTurnStartTime=roomData.turnStartTime;
+            multiplayerState.lastTurnPlayerId=roomData.currentTurnPlayerId;
+            multiplayerState.lastPlayerLives={...roomData.playerLives};
+            multiplayerState.previousWordCounts={};
+            gameState.wordSubmitted=false;
 
             // 🆕 종료 모달이 있으면 닫기 (방장이 새 게임 시작 시 참가자 모달 닫기)
 
@@ -14197,6 +14408,7 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
 
 
         function startPolling() {
+            const epoch=++pollEpoch; let requested=0, applied=0;
 
             if (multiplayerState.pollingInterval) clearInterval(multiplayerState.pollingInterval);
 
@@ -14213,6 +14425,7 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
             
 
             multiplayerState.pollingInterval = setInterval(async () => {
+                const seq=++requested, roomAtRequest=multiplayerState.roomId;
 
                 if (!multiplayerState.isMultiplayer || !multiplayerState.roomId) return;
 
@@ -14237,6 +14450,7 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
                     });
 
                     
+                    if(epoch!==pollEpoch || seq<=applied || roomAtRequest!==multiplayerState.roomId) return;
 
                     clearTimeout(timeoutId);
 
@@ -14283,6 +14497,8 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
                     
 
                     const roomData = await response.json();
+                    if(epoch!==pollEpoch || seq<=applied || roomAtRequest!==multiplayerState.roomId || (roomData.roundNumber??0)<(multiplayerState.currentRound||0))return;
+                    applied=seq;
 
 
 
@@ -14352,7 +14568,7 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
 
                     multiplayerState.gameMode = roomData.gameMode || multiplayerState.gameMode || 'time';
 
-                    await pollChatMessages();
+                    if(!chatBusy){chatBusy=true;pollChatMessages().finally(()=>chatBusy=false)}
 
 
 
@@ -14407,12 +14623,13 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
                     const serverRound = roomData.roundNumber || 0;
 
                     const clientRound = multiplayerState.currentRound;
+                    if(roomData.gameMode==='turn' && clientRound===serverRound && gameState.gameRunning && knockedOut) turnEvents(roomData);
 
                     
 
                     // 1. 게임 종료 감지 (같은 라운드이고 endTime 있음)
 
-                    if (roomData.endTime && serverRound === clientRound && !document.querySelector('.mp-result-modal')) {
+                    if (!isRestarting && roomData.endTime && serverRound === clientRound && !document.querySelector('.mp-result-modal')) {
 
                         console.log(` 게임 종료 감지! (라운드 ${serverRound})`);
 
@@ -14748,85 +14965,85 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
 
                     if (roomData.usedWords) {
 
-                        const previousWordsCount = multiplayerState.lastUsedWordsCount || 0;
 
-                        const currentWordsCount = roomData.usedWords.length;
 
-                        
 
-                        // 누군가 단어를 맞췄는지 감지 (단어 수가 증가했을 때) - 모든 플레이어에게 효과음 공유
 
-                        if (currentWordsCount > previousWordsCount && 
 
-                            !multiplayerState.justSubmittedWord) { // 자신이 방금 입력한 경우 제외 (중복 방지)
 
-                            // 누군가 단어를 맞춤 - 효과음 재생 (모두에게 들림)
 
-                            const newWord = roomData.usedWords[currentWordsCount - 1];
 
-                            if (newWord) {
 
-                                // 서버에서 전달된 특별초성 정보 사용 (정확한 효과음)
 
-                                const wordLength = typeof newWord === 'string' ? newWord.length : newWord.length;
 
-                                const hasSpecial = typeof newWord === 'object' ? newWord.hasSpecial : false;
 
-                                
 
-                                let livesEarned = 0;
 
-                                if (wordLength === 2 && hasSpecial) {
 
-                                    livesEarned = 1; // 특별초성 2글자 
 
-                                } else if (wordLength === 2) {
 
-                                    livesEarned = 0; // 일반 2글자
 
-                                } else if (wordLength === 3) {
 
-                                    livesEarned = 1; // 3글자 
 
-                                } else if (wordLength === 4) {
 
-                                    livesEarned = 3; // 4글자 
 
-                                } else if (wordLength >= 5) {
 
-                                    livesEarned = 5; // 5글자+ 
 
-                                }
 
-                                
 
-                                // 효과음 재생 (생명권 개수에 따라 정확한 사운드)
 
-                                if (livesEarned === 1) {
 
-                                    playScoreSound(100); // 1개 → 100 110 120.mp3
 
-                                } else if (livesEarned === 3) {
 
-                                    playScoreSound(400); // 3개 → 400.mp3
 
-                                } else if (livesEarned === 5) {
 
-                                    playScoreSound(900); // 5개 → 900.mp3
 
-                                } else {
 
-                                    playScoreSound(30); // 생명권 없음 → 30.mp3
 
-                                }
 
-                            }
 
-                        }
 
-                        
 
-                        // 최근 100개만 저장 (메모리 절약, 서버에서 이미 100개만 보내주지만 안전을 위해 클라이언트에서도 제한)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
                         const limitedUsedWords = Array.isArray(roomData.usedWords) 
 
@@ -14836,7 +15053,7 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
 
                         multiplayerState.usedWords = limitedUsedWords; // 클라이언트에서 중복 체크용 (최근 100개만)
 
-                        multiplayerState.lastUsedWordsCount = currentWordsCount; // 추적용
+
 
                         updateTurnModeUsedWords(limitedUsedWords); // 최근 100개만 표시
 
@@ -15076,7 +15293,7 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
 
                 // 추가 조건: 게임이 실행 중이 아닐 때만 (게임 시작 시 재생 방지)
 
-                if (roomData.endTime && 
+                if (!isRestarting && roomData.endTime &&
 
                     !roomData.gameStarted && 
 
@@ -15096,7 +15313,7 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
 
                 // 게임이 새로 시작되었는데 모달이 있으면 닫기 (중복 방지)
 
-                if (roomData.gameStarted && 
+                if (!roomData.endTime && roomData.gameStarted &&
 
                     roomData.consonants && 
 
@@ -15117,6 +15334,7 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
             } catch (error) {
 
                 // 에러 카운터 증가
+                    if(epoch!==pollEpoch || seq<applied)return;
 
                 multiplayerState.pollingErrorCount = (multiplayerState.pollingErrorCount || 0) + 1;
 
@@ -15177,6 +15395,7 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
                             if (retryResponse.ok) {
 
                                 const retryData = await retryResponse.json();
+                                if(epoch!==pollEpoch)return;
 
                                 // 성공하면 에러 카운터 리셋하고 정상 간격으로 복구
 
@@ -15205,6 +15424,7 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
 
 
         function stopPolling() {
+            ++pollEpoch;
 
             if (multiplayerState.pollingInterval) {
 
@@ -15692,7 +15912,7 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
 
 
 
-            slotsContainer.innerHTML = html;
+            if(slotsContainer.__lastHTML!==html || !slotsContainer.children.length) {slotsContainer.innerHTML=html;slotsContainer.__lastHTML=html}
 
 
 
@@ -15850,21 +16070,26 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
             const input = document.getElementById('chatInput');
 
-            const message = input.value.trim();
-
-            
-
-            if (!message) return;
-
-            if (!multiplayerState.isMultiplayer || !multiplayerState.roomId) return;
-
-
-
-            await sendChatMessageFromInput(message);
-
-            input.value = '';
-
+            if(!input || input.dataset.busy) return;
+            const msg=input.value.trim();
+            if(!msg)return;
+            input.dataset.busy='1';
+            try{if(await sendChatMessageFromInput(msg) && input.value.trim()===msg)input.value=''}finally{delete input.dataset.busy}
         }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -15882,7 +16107,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
                 // 서버에 채팅 메시지 전송 (띄어쓰기 포함, playerId 포함)
 
-                await fetch(`https://api.chosungking.com/api/chat?roomId=${multiplayerState.roomId}&playerId=${encodeURIComponent(multiplayerState.playerId || '')}`, {
+                const response=await fetch(`https://api.chosungking.com/api/chat?roomId=${multiplayerState.roomId}&playerId=${encodeURIComponent(multiplayerState.playerId || '')}`, {
 
                     method: 'POST',
 
@@ -15922,7 +16147,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
                 // 게임 입력창으로 포커스 복귀
 
-                document.getElementById('wordInput').focus();
+                return response.ok;
 
             } catch (error) {
 
@@ -16073,6 +16298,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
         }
 
         async function pollChatMessages() {
+            const chatRoom=multiplayerState.roomId;
 
             if (!multiplayerState.isMultiplayer || !multiplayerState.roomId) return;
 
@@ -16087,6 +16313,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
             try {
 
                 const response = await fetch(`https://api.chosungking.com/api/chat?roomId=${multiplayerState.roomId}&playerId=${encodeURIComponent(multiplayerState.playerId || '')}`, {
+                    signal:AbortSignal.timeout(3500),
 
                     cache: 'no-cache'
 
@@ -16096,7 +16323,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
                 const messages = await response.json();
 
-                if (Array.isArray(messages)) {
+                if (chatRoom===multiplayerState.roomId && Array.isArray(messages)) {
 
                     updateChatMessages(messages);
 
@@ -16143,6 +16370,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
         async function updatePlayerScore() {
 
             if (!multiplayerState.isMultiplayer || !multiplayerState.roomId) return;
+            const scope=gameGeneration;
 
             try {
 
@@ -16171,6 +16399,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
                     method: 'POST',
 
                     headers: { 'Content-Type': 'application/json' },
+                    signal:AbortSignal.timeout(3500),
 
                     body: JSON.stringify({ playerId: multiplayerState.playerId, score: gameState.score, words: words })
 
@@ -16178,23 +16407,26 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
 
 
-                let scoreResult = null;
+                if(!scoreResponse.ok || scope!==gameGeneration) return false;
+                multiplayerState.playerWords ??= {};
+                multiplayerState.playerWords[multiplayerState.playerId]=words;
+                return true;
 
-                try {
 
-                    if (scoreResponse && scoreResponse.ok) {
 
-                        scoreResult = await scoreResponse.json();
 
-                    }
 
-                } catch (e) {
 
-                    scoreResult = null;
 
-                }
 
-                multiplayerState.playerWords[multiplayerState.playerId] = words;
+
+
+
+
+
+
+
+
 
 
 
@@ -16322,7 +16554,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
             try {
 
-                await fetch(`https://api.chosungking.com/api/chat?roomId=${multiplayerState.roomId}`, {
+                if(input.dataset.busy)return; input.dataset.busy="1"; const response=await fetch(`https://api.chosungking.com/api/chat?roomId=${multiplayerState.roomId}`, {
 
                     method: 'POST',
 
@@ -16338,11 +16570,14 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
                 });
 
-                input.value = '';
+                delete input.dataset.busy;
+                if(!response.ok) throw Error('chat '+response.status);
+                if(input.value.trim()===message) input.value='';
 
                 input.focus();
 
             } catch (error) {
+                delete input.dataset.busy;
 
                 console.error('모달 채팅 전송 실패:', error);
 
@@ -16360,93 +16595,93 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
         // 🆕 시간제 점수 서버 반영(폴링용) 전송 큐: 전송 누락 방지 + 과도한 호출 방지
 
-        let timeScoreSyncTimer = null;
-
-        let timeScoreSyncInFlight = false;
-
-        let timeScoreSyncPending = false;
-
-        let lastTimeScoreSyncedScore = 0;
+        let activeStart,activeRoom;
 
 
 
-        function scheduleTimeScoreSync() {
-
-            if (!multiplayerState.isMultiplayer || multiplayerState.gameMode === 'turn') return;
-
-            if (!multiplayerState.roomId) return;
 
 
 
-            const currentScore = Number(gameState.score) || 0;
-
-            // 점수가 증가하지 않았다면 굳이 전송하지 않음
-
-            if (currentScore <= lastTimeScoreSyncedScore) return;
 
 
 
-            timeScoreSyncPending = true;
 
 
 
-            if (timeScoreSyncTimer) return;
-
-            // 입력 연타/네트워크 지연을 흡수하기 위한 짧은 디바운스
-
-            timeScoreSyncTimer = setTimeout(async () => {
-
-                timeScoreSyncTimer = null;
 
 
 
-                // 전송 중이면 완료 후 다시 한 번만 보내도록 플래그 유지
-
-                if (timeScoreSyncInFlight) {
-
-                    timeScoreSyncPending = true;
-
-                    return;
-
-                }
 
 
 
-                if (!timeScoreSyncPending) return;
 
 
 
-                timeScoreSyncInFlight = true;
-
-                timeScoreSyncPending = false;
-
-                lastTimeScoreSyncedScore = Number(gameState.score) || 0;
 
 
 
-                try {
 
-                    await updatePlayerScore();
 
-                } finally {
 
-                    timeScoreSyncInFlight = false;
 
-                    // 전송 중간에 점수가 더 올랐으면 한 번 더 전송
 
-                    if (timeScoreSyncPending) {
 
-                        scheduleTimeScoreSync();
 
-                    }
 
-                }
 
-            }, 250);
 
-        }
 
-        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
         // 🆕 플레이어 이탈로 인한 게임 종료 메시지 표시
 
@@ -16521,6 +16756,16 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
         
 
         async function showFinalResults(roomData) {
+            const resultGeneration=gameGeneration;
+            if(!multiplayerState.isMultiplayer || (roomData.roundNumber??0)!==multiplayerState.currentRound || !roomData.endTime) return;
+            cancelCues();
+            gameState.gameRunning=false;
+            clearInterval(gameState.gameTimer);
+            clearInterval(gameState.turnTimer);
+            clearInterval(gameState.turnShuffleTimer);
+            if(roomData.gameMode!=='turn'){stopTickSound();stopBGM();await flushScore(scoreQueue,true)}
+            if(resultGeneration!==gameGeneration)return;
+            if(isRestarting) return;
 
             // 🆕 이미 모달이 있으면 중복 실행 방지!
 
@@ -16537,10 +16782,15 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
             // 🚀 종료 모달 뜨기 전 현재 접속 중인 플레이어 확인 (브라우저 종료한 사람 제거)
 
             const currentRoomData = await fetch(`https://api.chosungking.com/api/game-state?roomId=${multiplayerState.roomId}`, {
+                signal:AbortSignal.timeout(3000),
 
                 cache: 'no-cache'
 
             }).then(r => r.json()).catch(() => null);
+            if(resultGeneration!==gameGeneration || document.querySelector('.mp-result-modal'))return;
+            if(currentRoomData && currentRoomData.roundNumber!==roomData.roundNumber)return;
+            if(currentRoomData?.endTime)roomData=currentRoomData;
+            updateScoreboard(roomData);
 
             
 
@@ -16575,6 +16825,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
                 // fade out 후 약간의 딜레이를 두고 finished.mp3 재생
 
                 setTimeout(() => {
+                    if(resultGeneration!==gameGeneration)return;
 
                     if (gameState.sfxEnabled && !gameState.finishedSoundPlaying) {
 
@@ -17050,7 +17301,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
                                 maxlength="100"
 
-                                onkeypress="if(event.key==='Enter') sendModalChatMessage()"
+                                onkeydown="if(event.key==='Enter' && !event.isComposing && event.keyCode!==229 && !event.repeat){event.preventDefault();sendModalChatMessage()}"
 
                             />
 
@@ -17269,6 +17520,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
             
 
             isRestarting = true; // 재시작 시작
+            const restartGeneration = gameGeneration;
 
 
 
@@ -17285,6 +17537,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
                 }).then(r => r.json()).catch(() => null);
 
                 
+                if(restartGeneration!==gameGeneration){isRestarting=false;return}
 
                 if (currentRoomData && currentRoomData.players) {
 
@@ -17409,6 +17662,8 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
                         const serverRound = roomData.roundNumber || 0;
 
                         const clientRound = multiplayerState.currentRound || 0;
+                        if(serverRound===clientRound && gameState.gameRunning && roomData.startTime===activeStart){clearInterval(checkGameStart);isRestarting=false;return}
+                        if(restartGeneration!==gameGeneration){clearInterval(checkGameStart);isRestarting=false;return}
 
                         
 
@@ -17434,7 +17689,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
                             console.log('⚠️ [재시작] 타임아웃, 게임 상태 재확인');
 
-                            if (roomData.gameStarted && roomData.consonants && roomData.consonants.length > 0) {
+                            if (serverRound>clientRound && roomData.gameStarted && roomData.consonants && roomData.consonants.length > 0) {
 
                                 multiplayerState.currentRound = serverRound;
 
@@ -17540,7 +17795,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
                 // 🚀 게임 종료 시 마지막 점수 업데이트 (마지막 단어 반영)
 
-                updatePlayerScore();
+                const endingGeneration=gameGeneration, sync=flushScore(scoreQueue,true);
 
                 
 
@@ -17568,7 +17823,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
                     console.log('게임 종료 신호 전송!');
 
-                    sendGameEnd();
+                    sync.then(()=>{if(endingGeneration===gameGeneration)sendGameEnd()});
 
                 }
 
@@ -17583,6 +17838,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
                 // 🆕 5초 후에도 결과 모달 안 뜨면 강제로 표시 (무한 루프 방지!)
 
                 setTimeout(async () => {
+                    if(endingGeneration!==gameGeneration)return;
 
                     if (!document.querySelector('.mp-result-modal')) {
 
@@ -17618,33 +17874,40 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
 
 
-        const originalCheckWord = checkWord;
-
-        checkWord = function() {
-
-            originalCheckWord();
-
-            if (multiplayerState.isMultiplayer) {
-
-                // 🚀 턴제는 기존대로 즉시 서버 반영
-
-                if (multiplayerState.gameMode === 'turn') {
-
-                    updatePlayerScore();
-
-                } else {
-
-                    // 🆕 시간제는 서버 점수(roomData.scores)를 폴링으로 표시하므로,
-
-                    // 전송은 '신뢰성 있게' 하되(누락 방지), UI는 낙관적으로 즉시 바꾸지 않는다.
-
-                    scheduleTimeScoreSync();
-
-                }
-
-            }
-
+        const originalCheckWord=checkWord;
+        const checking=new Set();
+        checkWord=async function(){
+            const key=gameGeneration+'|'+document.getElementById('wordInput').value.trim();
+            if(checking.has(key))return;
+            checking.add(key);
+            try{return await originalCheckWord()}finally{checking.delete(key)}
         };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -17676,7 +17939,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
                 chatInput.addEventListener('keypress', (e) => {
 
-                    if (e.key === 'Enter') {
+                    if (e.key === 'Enter' && !e.isComposing && e.keyCode!==229 && !e.repeat) {
 
                         e.preventDefault();
 
@@ -18069,6 +18332,9 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
             const usedWordsEl = document.getElementById('turnModeUsedWords');
 
             if (!usedWordsEl) return;
+            const lastKey=JSON.stringify([gameGeneration,usedWords.length,wordText(usedWords.at(-1))]);
+            if(usedWordsEl.__lastKey===lastKey && usedWordsEl.children.length)return;
+            usedWordsEl.__lastKey=lastKey;
 
             
 
@@ -18115,6 +18381,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
         // 🆕 턴제 모드: 5초 카운트다운 타이머 시작
 
         function startTurnModeTimer(roomData) {
+            cancelCues();
 
             // 🆕 배포 버전 확인용 로그
 
@@ -18289,6 +18556,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
             }
 
             gameState.wordSubmitted = false; // 새 턴 시작 시 리셋
+            if(isMyTurn && !isEliminated) planCues(serverStartTime+turnTimeLimit*1000);
 
             
 
@@ -18328,7 +18596,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
                 const elapsed = Math.max(0, elapsedMs / 1000); // 초 단위 (소수점 포함)
 
-                timeLeft = Math.max(0, turnTimeLimit - elapsed);
+                const timeLeft = Math.max(0, turnTimeLimit - elapsed);
 
                 const timeLeftDisplay = Math.ceil(timeLeft); // 표시용 (올림 - 각 초가 정확히 1초씩 표시)
 
@@ -18378,7 +18646,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
                         lastPlayedSecond = timeLeftDisplay;
 
-                        playSfxFile('turn_seconds.mp3', 1.0);
+                        if(!gameState.wordSubmitted)cueTick(timeLeftDisplay);
 
                     }
 
@@ -18605,6 +18873,8 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
         // 방 나가기 - 최초 화면으로 완전히 돌아가기
 
         async function leaveRoom() {
+            ++gameGeneration;cancelCues();resetScoreQueue();stopBGM();activeRoom=null;activeStart=null;
+            isRestarting=false;
 
             // 🎉 토스트 메시지 표시
 
@@ -18640,7 +18910,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
                     // 🆕 나간 방 정보 저장 (5분간 재입장 불가)
 
-                    const roomData = await fetch(`api.chosungking.com/api/game-state?roomId=${multiplayerState.roomId}`).then(r => r.json()).catch(() => null);
+                    const roomData = multiplayerState.lastRoomData;
 
                     if (roomData) {
 
@@ -18719,6 +18989,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
             multiplayerState.isHost = false;
 
             multiplayerState.currentRound = 0;
+            multiplayerState.lastRoomData=null;
 
             multiplayerState.previousWordCounts = {};
 
