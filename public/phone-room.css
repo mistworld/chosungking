@@ -1,0 +1,140 @@
+#phoneBar,#phoneChat {display:none}
+@media (max-width:768px), (pointer:coarse) and (max-height:540px) {
+  body .mp-modal-overlay,body .mp-result-modal {
+    top:var(--phone-y,0px)!important;height:var(--phone-h,100dvh)!important;overflow:auto;
+  }
+  body .mp-modal-content,body .mp-name-modal,body .mp-result-modal .mp-result-content {
+    box-sizing:border-box; width:min(94vw,490px)!important;min-width:0!important;
+    max-height:calc(var(--phone-h,100dvh) - 16px)!important;overflow:auto!important;padding:16px!important
+  }
+  .mp-modal-content input,.mp-name-modal input,.mp-result-modal input {font-size:16px!important}
+  #mpRoomList {max-height:35dvh;overflow:auto}
+  .mp-room-title {overflow-wrap:anywhere}
+  body .mp-toast {top:10px!important;max-width:92vw;padding:8px 12px;font-size:15px;pointer-events:none}
+}
+body.phone-room {
+  --top:calc(var(--phone-y,0px) + env(safe-area-inset-top,0px));
+  --head:40px;--row:32px;--rows:1;
+  --board:calc(var(--top) + var(--head));
+  --start:calc(var(--board) + var(--rows)*var(--row) + 6px);
+  --space:calc(var(--phone-h) - var(--head) - var(--rows)*var(--row) - 12px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  --ink:#273452;--paper:#fff;--chip:#eef3fb;
+}
+body.phone-room.turn-mode {--ink:#f1f3ff;--paper:#17182b;--chip:#303450}
+body.phone-room.phone-short {--head:33px;--row:24px}
+body.phone-room:has(#playerSlotsLeft .player-slot:nth-child(3):not(.empty)){--rows:2}
+body.phone-room:has(#playerSlotsLeft .player-slot:nth-child(5):not(.empty)){--rows:3}
+.phone-room .header,.phone-room #mpWaitingChat,.phone-room #gameStartSection > :not(#gameModeButtons),
+.phone-room #chatContainer,.phone-room #timeModeGuide,.phone-room #emojiDisplay,.phone-room .game-content,
+.phone-room #playerSlotsLeft .empty,.phone-room #playerSlotsLeft .slot-status,
+.phone-room #playerSlotsLeft .slot-info-row:not(:first-child),.phone-room #playerSlotsLeft .icon,
+.phone-room .chat-hint,.phone-room #roomInfoInChat,.phone-room #gameScreen .settings-btn {display:none!important}
+.phone-room #phoneBar {
+  display:flex;align-items:center;justify-content:space-between;
+  position:fixed;top:var(--top);left:0;width:100%;height:var(--head);
+  padding:0 10px;box-sizing:border-box;color:var(--ink);background:var(--paper);z-index:150;
+}
+.phone-room #phoneBar strong {font-size:16px}
+.phone-room:has(#consonants.active-turn) #phoneBar strong {color:#75ffb9}
+#phoneBar button,#phoneChat button {border:0;background:#4552bc;color:white;font-weight:700;border-radius:10px;padding:6px 15px;font-size:14px}
+.phone-room #playerSlotsLeft:not(.hidden) {
+  position:fixed!important;top:var(--board)!important;left:0!important;width:100%!important;
+  height:auto!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));transform:none!important;
+  padding:0 6px!important;gap:2px 4px!important;box-sizing:border-box;
+}
+.phone-room #playerSlotsLeft .player-slot:not(.empty) {
+  display:flex!important;flex-direction:row!important;align-items:center;justify-content:space-between;
+  padding:0 5px!important;gap:2px!important;box-sizing:border-box;width:100%!important;
+  height:calc(var(--row) - 2px)!important;min-height:0!important;margin:0!important;
+  background:var(--chip)!important;color:var(--ink)!important;border:0!important;border-radius:7px!important;
+  transform:none!important;animation:none!important;box-shadow:none!important;
+}
+.phone-room #playerSlotsLeft .player-slot[data-self]{border-left:4px solid #fa8b62!important}
+.phone-room #playerSlotsLeft .player-slot.current-turn {background:#12634e!important;--ink:white;box-shadow:inset 0 0 0 2px #65ffb6!important}
+.phone-room #playerSlotsLeft :is(.slot-header,.slot-info,.slot-info-row,.slot-name,.slot-score) {
+  width:auto!important;max-width:none!important;min-width:0!important;height:auto!important;
+  padding:0!important;margin:0!important;border:0!important;line-height:1.1!important;
+  font-size:clamp(11px,3.45vw,15px)!important;white-space:nowrap;color:var(--ink)!important;
+}
+.phone-room #playerSlotsLeft .slot-info {flex:none}
+.phone-room #playerSlotsLeft .slot-header {overflow-x:auto;scrollbar-width:none}
+.phone-room #playerSlotsLeft .slot-name {overflow:visible!important}
+.phone-room.turn-mode #playerSlotsLeft .slot-info-row:has(.lives-count)>span:last-child {font-size:0!important}
+.phone-room .lives-count {font-size:13px!important;color:var(--ink)!important}
+.phone-room .lives-count:before {content:"♥ ";color:#ff859a}
+.phone-room .container {transform:none!important;overflow:visible!important}
+.phone-room .container :is(#gameScreen,#gameStartSection):not(.hidden) {
+  position:fixed!important;top:var(--start)!important;left:5px!important;right:5px!important;
+  width:calc(100% - 10px)!important;max-width:none!important;height:var(--space)!important;
+  min-height:0!important;max-height:none!important;box-sizing:border-box;overflow:auto!important;
+  display:flex!important;flex-direction:column;align-items:center;justify-content:space-evenly!important;
+  padding:6px!important;gap:4px!important;margin:0!important;transform:none!important;
+}
+.phone-room #gameStartSection #gameModeButtons {display:flex;position:static!important;margin:0!important;gap:8px;width:100%}
+.phone-room #gameModeButtons button {font-size:16px!important;padding:12px 4px!important;flex:1;min-width:0}
+.phone-room #gameScreen #timeModeInfo:not(.hidden) {height:auto!important;margin:0;padding:0;display:flex;width:100%;gap:3px}
+.phone-room #timeModeInfo .info-box {font-size:12px!important;padding:2px!important;line-height:1.1}
+.phone-room #timeModeInfo .info-box div {font-size:18px!important}
+.phone-room #gameScreen #turnModeTimer {font-size:clamp(21px,calc(var(--space)*.14),56px)!important;line-height:1!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important}
+.phone-room #gameScreen #consonants {
+  width:100%!important;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px!important;
+  margin:0!important;padding:5px!important;box-sizing:border-box;height:auto!important;min-height:0!important;
+}
+.phone-room #gameScreen #consonants .consonant {
+  width:100%!important;min-width:0!important;height:clamp(32px,calc(var(--space)*.18),67px)!important;
+  font-size:clamp(20px,7vw,35px)!important;min-height:0!important;padding:0!important
+}
+body.phone-room #gameScreen #timeModeDefinition {
+  display:flex!important;min-height:0!important;max-height:95px!important;height:auto!important;
+  width:100%;margin:0!important;padding:3px!important;box-sizing:border-box
+}
+.phone-room #gameScreen #turnAnswerRow {height:32px;gap:3px}
+.phone-room #turnAnswer {font-size:clamp(20px,6vw,29px)}
+.phone-room #turnBonus,.phone-room #turnWho {font-size:13px}
+.phone-room #gameScreen #definitionText {font-size:14px;overflow:auto;max-height:40px}
+body.phone-room #gameScreen #turnModeUsedWords:not(.hidden) {display:block!important;height:auto!important;max-height:110px!important;min-height:0!important;overflow:auto!important;margin:0!important}
+body.phone-short.phone-room #gameScreen #turnModeUsedWords,body.phone-short.turn-mode.phone-room #gameScreen #definitionText {display:none!important}
+.phone-room #gameScreen .input-section {
+  display:flex!important;flex:none!important;position:relative!important;inset:auto!important;transform:none!important;
+  padding:0!important;width:100%!important;gap:6px!important;margin:0!important;height:44px!important;
+}
+.phone-room #gameScreen #wordInput,.phone-room #phoneChat input {
+  flex:1;min-width:0!important;height:42px!important;font-size:17px!important;padding:4px 8px!important;box-sizing:border-box;
+}
+.phone-room #gameScreen .submit-btn {width:68px!important;height:42px!important;font-size:17px!important;padding:0!important}
+body.phone-room.phone-chat #chatContainer {
+  display:flex!important;position:fixed!important;top:var(--board)!important;left:5px!important;right:5px!important;
+  width:calc(100% - 10px)!important;height:calc(var(--phone-h) - var(--head) - 12px - env(safe-area-inset-top,0px))!important;
+  margin:0!important;padding:10px!important;box-sizing:border-box;z-index:149;transform:none!important;min-height:0!important;background:var(--paper)!important
+}
+.phone-room #chatMessages {min-height:0!important;overflow:auto!important;flex:1}
+.phone-room #phoneChat {display:flex;gap:6px;padding:4px}
+.phone-room #phoneChat input {border-radius:10px;border:1px solid #a1a9bd}
+
+#phoneLobby {display:none}
+.phone-room #gameStartSection #phoneLobby {display:flex!important;flex-direction:column;gap:10px;color:var(--ink);text-align:center;overflow-wrap:anywhere;max-width:100%}
+#phoneLobby b {font-size:22px}
+#phoneLobby span {font-size:14px}
+.phone-room .container #gameStartSection:not(.hidden) {justify-content:center!important;gap:26px!important}
+.phone-room #playerSlotsLeft [data-nick] .slot-header {display:none!important}
+.phone-room #playerSlotsLeft [data-nick]::before {
+  content:attr(data-nick);position:static!important;display:block!important;width:auto!important;height:auto!important;
+  color:var(--ink);font-size:clamp(11px,3.4vw,16px);font-weight:700;letter-spacing:-.04em;
+  background:none!important;white-space:nowrap;line-height:1.1;transform:none!important;
+}
+.phone-room #playerSlotsLeft .slot-score {font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.phone-room #playerSlotsLeft .slot-info-row:has(.slot-score) {font-size:12px!important}
+.phone-room #playerSlotsLeft .spectator .slot-info {font-size:0!important}
+.phone-room #playerSlotsLeft .spectator .slot-info::after {content:"관전";font-size:11px}
+.phone-room #playerSlotsLeft .spectator .slot-info-row {display:none!important}
+.phone-room.phone-short #gameScreen .input-section {margin-top:auto!important}
+@media(max-width:380px) {
+  .phone-room:not(.turn-mode) #playerSlotsLeft .slot-score {font-size:11px!important}
+  .phone-room:not(.turn-mode) #playerSlotsLeft [data-nick]::before {font-size:clamp(11px,3.25vw,13px)}
+}
+@media(max-width:768px){
+  #mpRoomModal .mp-room-item {padding:10px;gap:6px}
+  #mpRoomModal .mp-room-info {min-width:0}
+  #mpRoomModal .mp-room-title {white-space:normal;line-height:1.25;font-size:16px}
+  #mpRoomModal .mp-join-btn {flex:none;padding:10px;font-size:14px}
+}

@@ -1,0 +1,90 @@
+// Keep the existing game, scoring, word input and chat transport.
+(() => {
+  const $ = id => document.getElementById(id);
+  const small = matchMedia('(max-width:768px), (pointer:coarse) and (max-height:540px)');
+  const slots = $('playerSlotsLeft'), game = $('gameScreen'), chat = $('chatContainer');
+  const bar = document.createElement('div');
+  bar.id = 'phoneBar';
+  bar.innerHTML = '<strong></strong><button type="button" aria-expanded="false" aria-controls="chatContainer">채팅</button>';
+  document.body.append(bar);
+  const toggle = bar.querySelector('button'), label = bar.querySelector('strong');
+  const form = document.createElement('form');
+  form.id = 'phoneChat';
+  form.innerHTML = '<input aria-label="방 채팅" placeholder="메시지" enterkeyhint="send" autocomplete="off"><button>전송</button>';
+  chat.append(form);
+  const lobby = document.createElement('div');
+  lobby.id='phoneLobby';
+  lobby.innerHTML='<b></b><span></span>';
+  $('gameStartSection').prepend(lobby);
+  const field = form.querySelector('input');
+  form.onsubmit = e => {
+    e.preventDefault();
+    if (field.value.trim()) sendChatMessageFromInput(field.value.trim());
+    field.value = '';
+    field.focus();
+  };
+  function openChat(on) {
+    document.body.classList.toggle('phone-chat',on);
+    toggle.textContent = on ? '닫기' : '채팅';
+    toggle.setAttribute('aria-expanded', String(on));
+    if(on) {
+      $('chatMessages').scrollTop = $('chatMessages').scrollHeight;
+      field.focus();
+    } else if (document.activeElement===field) field.blur();
+  }
+  toggle.onclick = () => {
+    const on = !document.body.classList.contains('phone-chat');
+    openChat(on);
+    if(!on && gameState.gameRunning) $('wordInput').focus();
+  };
+  new MutationObserver(() => {
+    if (document.body.classList.contains('phone-room') && !document.body.classList.contains('phone-chat') && $('chatMessages').childElementCount)
+      toggle.textContent = '채팅 •';
+  }).observe($('chatMessages'),{childList:true});
+  const vv = window.visualViewport;
+  function size(){
+    if (!small.matches) return;
+    const style = document.body.style, height = vv?.height || innerHeight;
+    style.setProperty('--phone-h',Math.floor(height)+'px');
+    style.setProperty('--phone-y',(vv?.offsetTop || 0)+'px');
+    document.body.classList.toggle('phone-short',height<445);
+  }
+  function sync(){
+    const room = small.matches && multiplayerState.isMultiplayer && !!multiplayerState.roomId &&
+      !document.querySelector('.mp-result-modal');
+    const playing = room && !game.classList.contains('hidden');
+    const body = document.body.classList;
+    if((!room && body.contains('phone-room')) || playing !== body.contains('phone-play')) {
+      openChat(false);
+      field.value='';
+    }
+    body.toggle('phone-room',room);
+    body.toggle('phone-play',playing);
+    if (!room) return;
+    const turn = multiplayerState.gameMode==='turn';
+    const current=slots.querySelector('.current-turn .slot-name')?.textContent;
+    const mine=$('consonants').classList.contains('active-turn');
+    const title=playing ? (turn ? (mine ? '내 차례' : (current || '상대')+' 차례') : '시간제') :
+      (turn?'턴제':'시간제')+' 대기실';
+    if(label.textContent!==title) label.textContent=title;
+    const players=slots.querySelectorAll('[data-player-id]');
+    for (const el of players) {
+      el.toggleAttribute('data-self',el.dataset.playerId===multiplayerState.playerId);
+      const name=el.querySelector('.slot-name');
+      if(name) el.dataset.nick=turn ? name.textContent : name.textContent.replace(/^\d+위\s*/, '');
+    }
+    if (!playing) {
+      const info=$('roomInfoInChat').querySelector('.turn-room-title').textContent;
+      lobby.firstChild.textContent=info || '초성킹';
+      lobby.lastChild.textContent=players.length+' / 5명  ·  '+(multiplayerState.isHost ?
+        (turn && players.length<2?'한 명 더 오면 시작할 수 있어요':turn?'첫 차례 10초, 다음부터 5초':'혼자 시작해도 중간에 합류할 수 있어요'):'방장이 시작하면 함께 플레이해요');
+    }
+  }
+  const observer=new MutationObserver(sync);
+  for(const node of [slots,game,$('consonants'),$('gameModeButtons'),document.body])
+    observer.observe(node,{childList:true,attributes:true,attributeFilter:['class']});
+  for(const event of ['resize','scroll']) vv?.addEventListener(event,size);
+  window.addEventListener('resize',()=>{size();sync()});
+  $('wordInput').addEventListener('focus',()=>{if(document.body.classList.contains('phone-chat')) openChat(false)});
+  size();sync();
+})();

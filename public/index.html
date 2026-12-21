@@ -12311,7 +12311,7 @@ async function flushScore(q=scoreQueue,final=false){
 
                 document.addEventListener('touchmove', function preventScrollDuringGame(e) {
 
-                    if (gameState.gameRunning) {
+                if (gameState.gameRunning && !document.body.classList.contains('phone-room')) {
 
                         e.preventDefault();
 
@@ -12449,11 +12449,7 @@ async function flushScore(q=scoreQueue,final=false){
 
             // PC가 아니어도 방 목록은 열 수 있도록 허용하되, 안내만 표시
 
-            if (!isPC()) {
-
-                showMpToast('멀티플레이는 PC에서 가장 안정적으로 동작합니다 (모바일은 실험 기능)');
-
-            }
+            // Mobile room list has a compact presentation.
 
 
 
@@ -19013,6 +19009,8 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
         window.leaveRoom = leaveRoom;
 
     </script>
+    <link rel="stylesheet" href="/phone-room.css">
+    <script src="/phone-room.js"></script>
 
 </body>
 
