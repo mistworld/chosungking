@@ -8216,7 +8216,7 @@
 
             <!-- 턴제 모드: 5초 카운트다운 타이머 -->
 
-            <div id="turnModeTimer" class="turn-timer hidden">6</div>
+            <div id="turnModeTimer" class="turn-timer hidden">10</div>
 
 
 
@@ -10193,7 +10193,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
                     const data = await response.json();
                     if (generationAtInput!==gameGeneration || !gameState.gameRunning || turnAtInput!==multiplayerState.lastTurnStartTime) return;
-                    if(gameState.wordSubmitted)return;
+                    if(gameState.wordSubmitted || (turnClock && Date.now()>=turnClock.end))return;
 
 
 
@@ -11884,7 +11884,9 @@ function onSfxChange(){
 }
 function wordText(w){return typeof w==='string'?w:w?.word}
 let lastWord, myWord, knockedOut, lastLivesSeen;
+let turnClock;
 function resetTurnEvents(room) {
+    turnClock=null;
     lastWord=wordText(room.usedWords?.at(-1));
     myWord=null;
     knockedOut=new Set(room.eliminatedPlayers||[]);
@@ -18417,14 +18419,15 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
             const isMyTurn = roomData.currentTurnPlayerId === multiplayerState.playerId;
 
-            const isFirstTurn = roomData.isFirstTurn === true;
-
-            const turnTimeLimit = isFirstTurn ? 9 : 6; // 첫 턴 9초, 이후 6초
-
-            
-
-            // 🆕 탈락 여부 확인
-
+            const start=roomData.turnStartTime;
+            const player=roomData.currentTurnPlayerId;
+            // Life extensions can retain the server's first-turn flag.
+            if (!turnClock || start!==turnClock.start || player!==turnClock.player) {
+                const first=!turnClock && roomData.isFirstTurn===true && !roomData.usedWords?.length;
+                const duration=first ? 10000 : 5000;
+                turnClock={start,player,duration,end:start+(multiplayerState.serverTimeOffset||0)+duration,expired:false};
+            }
+            const clock=turnClock;
             const isEliminated = roomData.eliminatedPlayers?.includes(multiplayerState.playerId) || false;
 
             
@@ -18511,196 +18514,29 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
             const turnTimerEl = document.getElementById('turnModeTimer');
 
-            if (turnTimerEl) {
-
-                // 🆕 내부 시간은 6초 그대로지만, 화면에는 6 대신 5부터 보이게 처리
-
-                // 첫 턴(9초)은 그대로 9부터, 이후 턴(6초)은 5부터 시작
-
-                const initialDisplay = (!isFirstTurn && turnTimeLimit === 6)
-
-                    ? 5
-
-                    : turnTimeLimit;
-
-                turnTimerEl.textContent = initialDisplay;
-
-            }
-
-            
-
-            // 타이머 시작 (서버 시간 기준으로 정확한 계산)
-
-            // 🆕 서버 turnStartTime을 클라이언트 시간 기준으로 변환
-
-            const serverStartTimeRaw = roomData.turnStartTime || Date.now();
-
-            const serverStartTime = serverStartTimeRaw + (multiplayerState.serverTimeOffset || 0);
-
-            const clientNow = Date.now();
-
-            let lastPlayedSecond = -1; // 효과음 중복 재생 방지
-
-            let timeoutSent = false; // 중복 전송 방지
-
-            let lastDisplayedSecond = -1; // 마지막 표시된 초 (중복 업데이트 방지)
-
-            
-
-            // 🆕 단어 제출 플래그 (turn_timeout 중복 방지) - 함수 스코프에서 관리
-
-            if (typeof gameState.wordSubmitted === 'undefined') {
-
-                gameState.wordSubmitted = false;
-
-            }
-
-            gameState.wordSubmitted = false; // 새 턴 시작 시 리셋
-            if(isMyTurn && !isEliminated) planCues(serverStartTime+turnTimeLimit*1000);
-
-            
-
-            gameState.turnTimer = setInterval(() => {
-
-                if (!gameState.gameRunning) {
-
-                    clearInterval(gameState.turnTimer);
-
+            gameState.wordSubmitted=false;
+            if(isMyTurn && !isEliminated) planCues(clock.end);
+            const tick=()=>{
+                if(clock!==turnClock || !gameState.gameRunning || multiplayerState.lastRoomData?.endTime) {
+                    clearInterval(handle);
                     return;
-
                 }
-
-                
-
-                // 🚀 게임 종료 시 타이머 정지 (endTime이 설정되면)
-
-                const currentRoomData = multiplayerState.lastRoomData;
-
-                if (currentRoomData && currentRoomData.endTime) {
-
-                    clearInterval(gameState.turnTimer);
-
-                    gameState.turnTimer = null;
-
-                    return;
-
-                }
-
-                
-
-                // 🆕 서버 turnStartTime 기준으로 정확한 남은 시간 계산
-
-                const now = Date.now();
-
-                const elapsedMs = now - serverStartTime; // 서버 시작 시간부터 경과한 시간
-
-                const elapsed = Math.max(0, elapsedMs / 1000); // 초 단위 (소수점 포함)
-
-                const timeLeft = Math.max(0, turnTimeLimit - elapsed);
-
-                const timeLeftDisplay = Math.ceil(timeLeft); // 표시용 (올림 - 각 초가 정확히 1초씩 표시)
-
-                
-
-                // 중복 업데이트 방지 (같은 초를 여러 번 표시하지 않음)
-
-                if (timeLeftDisplay === lastDisplayedSecond) {
-
-                    return;
-
-                }
-
-                lastDisplayedSecond = timeLeftDisplay;
-
-                
-
-                // 타이머 업데이트
-
-                if (turnTimerEl) {
-
-                    // 🆕 내부 시간은 6초 그대로 사용하되, 화면에는 6 대신 5부터 보이도록 처리
-
-                    // (사용자 체감: 5-4-3-2-1-0, 실제 시간: 6초 유지)
-
-                    let displayValue = timeLeftDisplay;
-
-                    // 첫 턴(isFirstTurn) 말고, 이후 턴(6초 타이머)에서만 6을 5로 보이게 함
-
-                    if (!isFirstTurn && displayValue === 6) {
-
-                        displayValue = 5;
-
-                    }
-
-                    turnTimerEl.textContent = displayValue;
-
-                }
-
-                
-
- // 🔥 턴제 2초 전 "뚜뚜" 소리!
-
-                if (isMyTurn && !isEliminated && (timeLeftDisplay === 2 || timeLeftDisplay === 1)) {
-
-                    if (lastPlayedSecond !== timeLeftDisplay) {
-
-                        lastPlayedSecond = timeLeftDisplay;
-
-                        if(!gameState.wordSubmitted)cueTick(timeLeftDisplay);
-
-                    }
-
-                }
-
-                
-
-                // 시간 초과 처리 (서버 turnStartTime 기준으로 정확히 시간이 지났을 때)
-
-                // 🆕 단어 제출이 성공했으면 turn_timeout 전송하지 않음 (중복 턴 전환 방지)
-
-                if (isMyTurn && elapsed >= turnTimeLimit && !timeoutSent && !gameState.wordSubmitted) {
-
-                    timeoutSent = true;
-
-                    clearInterval(gameState.turnTimer);
-
-                    
-
-                    // 🔥 시간 초과 탈락 시 "사망" 소리!
-
-                    playSfxFile('turndeath.mp3', 1.0);
-
-                    
-
-                    // 서버에 시간 초과 신호 전송
-
-                    fetch(`https://api.chosungking.com/api/game-state?roomId=${multiplayerState.roomId}`, {
-
-                        method: 'POST',
-
-                        headers: { 'Content-Type': 'application/json' },
-
-                        body: JSON.stringify({
-
-                            action: 'turn_timeout',
-
-                            playerId: multiplayerState.playerId
-
-                            // 🆕 players는 서버 state.players를 사용하므로 전송하지 않음
-
-                        })
-
-                    }).catch(err => console.error('턴 타임아웃 전송 실패:', err));
-
-                }
-
-            }, 100); // 100ms마다 업데이트 (정확한 타이밍, 부하 감소)
-
+                const remaining=Math.max(0,Math.min(clock.duration,clock.end-Date.now()));
+                const seconds=Math.ceil(remaining/1000);
+                if(turnTimerEl && Number(turnTimerEl.textContent)!==seconds) turnTimerEl.textContent=seconds;
+                if(isMyTurn && !isEliminated && !gameState.wordSubmitted) cueTick(seconds);
+                if(remaining>0) return;
+                clearInterval(handle);
+                if(!isMyTurn || isEliminated || clock.expired || gameState.wordSubmitted) return;
+                clock.expired=true;
+                fetch('https://api.chosungking.com/api/game-state?roomId='+multiplayerState.roomId,{
+                    method:'POST',headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify({action:'turn_timeout',playerId:multiplayerState.playerId})
+                }).catch(err=>console.error('턴 타임아웃 전송 실패:',err));
+            };
+            const handle=gameState.turnTimer=setInterval(tick,25);
+            tick();
         }
-
-        
-
-        // 🆕 게임 모드에 따라 UI 전환
 
         function updateGameModeUI(gameMode) {
 

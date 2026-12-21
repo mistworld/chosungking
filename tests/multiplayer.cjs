@@ -32,14 +32,29 @@ console.log('PASS 145 words / 100 visible, 72 opponent cues, no repeated events'
 const starts=[];
 c.ctxTest={state:'running',currentTime:3,createGain:()=>({connect:blank,gain:{setValueAtTime:blank,exponentialRampToValueAtTime:blank}}),createBufferSource:()=>{let rec={};starts.push(rec);return{connect:blank,frequency:{},start:t=>rec.start=t,stop:()=>rec.cancelled=true}}};
 run("ctx=ctxTest;decoded.set('turn_seconds.mp3',{});multiplayerState.lastRoomData={};startTurnModeTimer({turnStartTime:10000,currentTurnPlayerId:'me'})");
-const timer=jobs.at(-1);assert.deepEqual(starts.map(r=>r.start),[7,8]);
-now=14000;timer.fn();assert.equal(elements.turnModeTimer.textContent,2);
-now=15000;timer.fn();assert.equal(elements.turnModeTimer.textContent,1);
+const timer=jobs.at(-1);assert.deepEqual(starts.map(r=>r.start),[6,7]);
+now=13000;timer.fn();assert.equal(elements.turnModeTimer.textContent,2);
+now=14000;timer.fn();assert.equal(elements.turnModeTimer.textContent,1);
 run("startTurnModeTimer({turnStartTime:15000,currentTurnPlayerId:'other'})");
-assert.equal(starts.length,2);assert.ok(starts.every(r=>r.stop===undefined));
+assert.equal(starts.length,2);assert.ok(starts.every(r=>r.cancelled));
 run("decoded.delete('turn_seconds.mp3');startTurnModeTimer({turnStartTime:15000,currentTurnPlayerId:'me'})");
 const backup=jobs.at(-1);for(now of [18000,19000,19500,20000,20100])backup.fn();
 assert.equal(sounds.filter(x=>x==='turn_seconds.mp3').length,2);
+assert.equal(sent.filter(x=>x.action==='turn_timeout').length,1);
+sent.length=0;
+now=30000;
+run("resetTurnEvents({});startTurnModeTimer({turnStartTime:30000,currentTurnPlayerId:'me',isFirstTurn:true})");
+for(const duration of [10,5]){
+ const tick=jobs.at(-1),start=now;
+ for(let i=0;i<duration;i++){
+  for(const ms of [0,999]){now=start+i*1000+ms;tick.fn();assert.equal(elements.turnModeTimer.textContent,duration-i)}
+ }
+ assert.equal(sent.length,0);
+ now=start+duration*1000;tick.fn();tick.fn();assert.equal(elements.turnModeTimer.textContent,0);
+ assert.deepEqual(sent.map(x=>x.action),['turn_timeout']);sent.length=0;
+ run("startTurnModeTimer({turnStartTime:Date.now(),currentTurnPlayerId:'me',isFirstTurn:true})");
+}
+console.log('PASS 10s then 5s, each digit 1s, one timeout at zero');
 console.log('PASS scheduled 2s/1s, turn cancellation, fallback ticks');
 run("Object.assign(multiplayerState,{gameMode:'time'});resetScoreQueue();gameState.usedWords=['화장실'];gameState.score=4630");
 await run('flushScore()');run('resetScoreQueue();gameState.score=100;scheduleTimeScoreSync()');await jobs.at(-1).fn();
