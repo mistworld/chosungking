@@ -11630,8 +11630,29 @@ if (gameState.turnTimer) clearInterval(gameState.turnTimer);
 
 /* Web client reliability patch. Loaded in the game's main scope. */
 let fadeHandle, musicWanted = false, musicVersion = 0, musicRetry;
+// Two desktop players on one PC can use separate browsers. Only music follows
+// focus. The local SFX switch still controls both players' game events.
+function backgroundMusicPaused() {
+    return multiplayerState.isMultiplayer && !isNativeApp &&
+        !/android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent) &&
+        (document.hidden || document.hasFocus?.() === false);
+}
+function syncMusicFocus() {
+    if (!bgmAudio || !multiplayerState.isMultiplayer) return;
+    if (backgroundMusicPaused()) {
+        ++musicVersion;
+        clearTimeout(musicRetry);
+        if (!musicWanted) stopBGM();
+        else bgmAudio.pause();
+    } else if (musicWanted && bgmAudio.paused && gameState.gameRunning) {
+        tryMusic(bgmAudio, ++musicVersion);
+    }
+}
+window.addEventListener('blur', syncMusicFocus);
+window.addEventListener('focus', syncMusicFocus);
+document.addEventListener('visibilitychange', syncMusicFocus);
 function tryMusic(track, version, attempt=0) {
-    if (!track || !musicWanted || !gameState.bgmEnabled || version !== musicVersion) return;
+    if (!track || !musicWanted || !gameState.bgmEnabled || version !== musicVersion || backgroundMusicPaused()) return;
     track.play().catch(err => {
         if (!musicWanted || version !== musicVersion) return;
         console.warn('BGM playback', err.name);
@@ -11685,7 +11706,7 @@ function unlockCues() {
     try {
         if (!ctx) {
             ctx = new (window.AudioContext || window.webkitAudioContext)();
-            for (const file of ['turn-tap.wav','life-up.wav','life-rival.wav','life-spent.wav','turn-ready.wav','turn_seconds.mp3','turndeath.mp3','30.mp3','100 110 120.mp3','400.mp3','900.mp3','heart.mp3','out.mp3']) {
+            for (const file of ['turn-tap.wav','life-up.wav','life-rival.wav','turn-ready.wav','turn_seconds.mp3','turndeath.mp3','30.mp3','100 110 120.mp3','400.mp3','900.mp3','heart.mp3','out.mp3']) {
                 fetch(file).then(r=>{if(!r.ok) throw Error(file); return r.arrayBuffer()})
                     .then(b=>ctx.decodeAudioData(b)).then(b=>{decoded.set(file,b);if(file==='turn_seconds.mp3')armCues()})
                     .catch(e=>console.warn('Audio fallback',file,e));
@@ -11863,8 +11884,7 @@ function turnEvents(room) {
     const newlyOut = [...out].some(id=>!knockedOut.has(id));
     const lostLife = Object.entries(room.playerLives || {}).some(
         ([id, n]) => !out.has(id) && n < lastLivesSeen[id]);
-    if(newlyOut) playSfxFile('turndeath.mp3',1);
-    else if(lostLife) playSfxFile('life-spent.wav',.75);
+    if(newlyOut || lostLife) playSfxFile('turndeath.mp3',1);
     knockedOut = out;
     lastLivesSeen = {...room.playerLives};
 }
@@ -18519,7 +18539,8 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
                 panel?.classList.toggle('urgent',seconds<=2);
                 turnTimerEl?.classList.toggle('warning',seconds<=2);
                 if(turnTimerEl && Number(turnTimerEl.textContent)!==seconds) turnTimerEl.textContent=seconds;
-                if(isMyTurn && !isEliminated && !gameState.wordSubmitted) cueTick(seconds);
+                // Match the scheduled Web Audio cues even on fallback playback.
+                if(!isMyTurn || (!isEliminated && !gameState.wordSubmitted)) cueTick(seconds);
                 if(remaining>0) return;
                 clearInterval(handle);
                 if(!isMyTurn || isEliminated || clock.expired || gameState.wordSubmitted) return;

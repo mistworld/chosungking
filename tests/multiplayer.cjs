@@ -7,7 +7,7 @@ let modals=0,now=10000,ok=true,db={};
 const document={...element(),documentElement:element(),body:{...element(),appendChild(el){if(el.className==='mp-result-modal')modals++}},getElementById:id=>elements[id]??=element(),createElement:element,querySelector:x=>x==='.mp-result-modal'&&modals?{}:null};
 const jobsAdd=(fn,ms)=>{let j={fn,ms};jobs.push(j);return j};
 const c=vm.createContext({document,console:{log:blank,warn:blank,error:console.error},navigator:{userAgent:'test'},innerWidth:1550,innerHeight:900,location:{hostname:'localhost',search:''},screen:{width:1550,height:900},addEventListener:(k,fn)=>listeners[k]=fn,removeEventListener:blank,localStorage:{getItem:()=>null,setItem:blank},sessionStorage:{getItem:()=>null,setItem:blank},matchMedia:()=>({matches:false,addEventListener:blank}),Date:class extends Date{static now(){return now}},setInterval:jobsAdd,setTimeout:jobsAdd,clearInterval:j=>{if(j)j.off=true},clearTimeout:j=>{if(j)j.off=true},AbortController,AbortSignal,URLSearchParams,URL,performance,requestAnimationFrame:blank,
-Audio:class{constructor(f){this.src=f;this.paused=true}load(){}pause(){this.paused=true}play(){this.paused=false;played.push(this.src);return Promise.resolve()}},
+Audio:class{constructor(f){this.src=f;this.paused=true}load(){}cloneNode(){return new this.constructor(this.src)}pause(){this.paused=true}play(){this.paused=false;played.push(this.src);return Promise.resolve()}},
 fetch:async(url,init)=>{if(init?.body)sent.push(JSON.parse(init.body));return {ok,json:async()=>db}},
 });
 c.window=c;c.globalThis=c;
@@ -17,6 +17,17 @@ async function main(){
 run("Object.assign(multiplayerState,{gameMode:'turn',roomId:'test',playerId:'me',currentRound:1,isMultiplayer:true});Object.assign(gameState,{bgmEnabled:true,sfxEnabled:true,gameRunning:true});");
 run("playBGM();fadeOutBGM();");const fade=jobs.at(-1);run('playBGM()');fade.fn();assert.ok(run('bgmAudio.volume>0&&!bgmAudio.paused'));assert.equal(played.at(-1),'turn_background.mp3');
 console.log('PASS BGM after fade/restart');
+let focused=true;
+document.hasFocus=()=>focused;
+const music=run('bgmAudio');
+focused=false;listeners.blur();
+assert.ok(music.paused);
+run("playBGM();playSfxFile('turndeath.mp3',1)");
+assert.ok(music.paused);assert.equal(played.at(-1),'turndeath.mp3');
+focused=true;listeners.focus();assert.equal(music.paused,false);
+run('toggleBGM()');listeners.blur();listeners.focus();assert.ok(music.paused);
+run('toggleBGM()');delete document.hasFocus;
+console.log('PASS focus and local BGM toggle independent of rival SFX');
 c.events=sounds;run("playSfxFile=(file)=>events.push(file);resetTurnEvents({usedWords:[],playerLives:{me:1,other:2}})");
 let words=[];
 for(let i=1;i<=145;i++){
@@ -31,11 +42,15 @@ assert.equal(elements.turnAnswer.textContent,words.at(-1));
 assert.equal(elements.turnWho.textContent,'나');
 assert.ok(sounds.every(x=>x==='turn-tap.wav'));
 run("room.playerLives.other=1;turnEvents(room);turnEvents(room);room.eliminatedPlayers=['other'];turnEvents(room);turnEvents(room)");
-assert.deepEqual(sounds.slice(-2),['life-spent.wav','turndeath.mp3']);
+assert.deepEqual(sounds.slice(-2),['turndeath.mp3','turndeath.mp3']);
 console.log('PASS 145 words / 100 visible, 145 taps on both sides, no repeated events');
 run("resetTurnEvents({playerLives:{me:0,other:0}});room={playerLives:{me:0,other:3},usedWords:['가나다라']};turnEvents(room);turnEvents(room);room.playerLives.me=1;turnEvents(room);turnEvents(room);room.playerLives.me=0;turnEvents(room);room.playerLives.me=-1;turnEvents(room);turnEvents(room)");
-assert.deepEqual(sounds.slice(-4),['life-rival.wav','life-up.wav','life-spent.wav','turndeath.mp3']);
+assert.deepEqual(sounds.slice(-4),['life-rival.wav','life-up.wav','turndeath.mp3','turndeath.mp3']);
 console.log('PASS distinct rewards, spend and final elimination, no duplicates');
+const beforeLoss=sounds.length;
+run("resetTurnEvents({playerLives:{me:2,other:3}});for(const playerLives of [{me:1,other:3},{me:1,other:2},{me:0,other:2},{me:0,other:1},{me:-1,other:1}]){turnEvents({playerLives});turnEvents({playerLives})}");
+assert.deepEqual(sounds.slice(beforeLoss),Array(5).fill('turndeath.mp3'));
+console.log('PASS one original beep per own/rival loss, last life and elimination');
 const starts=[];
 c.ctxTest={state:'running',currentTime:3,createGain:()=>({connect:blank,gain:{setValueAtTime:blank,exponentialRampToValueAtTime:blank}}),createBufferSource:()=>{let rec={};starts.push(rec);return{connect:blank,frequency:{},start:t=>rec.start=t,stop:()=>rec.cancelled=true}}};
 run("ctx=ctxTest;decoded.set('turn_seconds.mp3',{});multiplayerState.lastRoomData={};startTurnModeTimer({turnStartTime:10000,currentTurnPlayerId:'me'})");
@@ -49,6 +64,13 @@ const backup=jobs.at(-1);for(now of [18000,19000,19500,20000,20100])backup.fn();
 assert.equal(sounds.filter(x=>x==='turn_seconds.mp3').length,2);
 assert.equal(sent.filter(x=>x.action==='turn_timeout').length,1);
 sent.length=0;
+now=21000;
+const beforeWarning=sounds.length;
+run("startTurnModeTimer({turnStartTime:21000,currentTurnPlayerId:'other'})");
+const rivalTimer=jobs.at(-1);
+for(now of [24000,24050,25000,25025])rivalTimer.fn();
+assert.deepEqual(sounds.slice(beforeWarning),['turn_seconds.mp3','turn_seconds.mp3']);
+console.log('PASS rival fallback beeps once at 2 and 1');
 now=30000;
 run("resetTurnEvents({});startTurnModeTimer({turnStartTime:30000,currentTurnPlayerId:'me',isFirstTurn:true})");
 for(const duration of [10,5]){
