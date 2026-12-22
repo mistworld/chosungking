@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
         gameStarted:false,playerCount:4,playerLives:{p0:1,p1:2,p2:1,p3:1},scores:{p1:123456},roundNumber:0};
       await page.route('**/*',route=>{
         const u = new URL(route.request().url());
-        if(u.host==='local.test' && ['/','/phone-room.css','/phone-room.js'].includes(u.pathname))
+        if(u.host==='local.test' && ['/','/phone-room.css','/phone-room.js','/share.js'].includes(u.pathname))
           return route.fulfill({path:path.join(__dirname,'../public',u.pathname==='/'?'index.html':u.pathname.slice(1))});
         if(u.pathname==='/api/join-room'){
           const {playerId,playerName}=route.request().postDataJSON();
@@ -59,9 +59,19 @@ const { chromium } = require('playwright');
         assert.deepEqual(result,[5,6,[],true],mode+' '+width+'x'+height+' '+JSON.stringify(result));
       }
       room.endTime=Date.now();
+      const me=room.players.at(-1).id;
+      room.turnCount={[me]:11};
+      room.scores[me]=320;
+      await page.evaluate(()=>Object.defineProperty(navigator,'share',{value:async data=>window.shared=data}));
       await page.evaluate(data=>showFinalResults(data),room);
       await page.waitForSelector('.phone-results .mp-result-content');
       assert.equal(await page.isVisible('#chatContainer'),false);
+      await page.click('.share-score');
+      const shared=await page.evaluate(()=>window.shared);
+      assert.equal(shared.url,'https://www.chosungking.com/');
+      assert.ok(shared.text.includes(mode==='turn'?'11개':'320점'));
+      assert.ok(!shared.text.includes('현희'));
+      assert.equal(await page.getAttribute('.mp-result-banner a','href'),'https://smartstore.naver.com/gemfarm');
       assert.deepEqual(errors,[]);
       await page.close();
       console.log('PASS mobile lobby, chat, 5 players, 6 viewport sizes and results:',mode);

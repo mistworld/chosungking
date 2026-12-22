@@ -2,7 +2,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const html=fs.readFileSync(require('path').join(__dirname,'../public/index.html'),'utf8');
 const source=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
 const blank=()=>{}, listeners={}, elements={}, jobs=[],sounds=[],played=[],sent=[];
-const element=()=>({children:[],dataset:{},value:'',style:{setProperty:blank},classList:{add:blank,remove:blank,toggle:blank,contains:()=>false},focus:blank,addEventListener:blank,setAttribute:blank,appendChild:blank,querySelector:()=>null,querySelectorAll:()=>[],getBoundingClientRect:()=>({height:100})});
+const element=()=>({children:[],dataset:{},value:'',style:{setProperty:blank},classList:{add:blank,remove:blank,toggle:blank,contains:()=>false},focus:blank,addEventListener:blank,setAttribute:blank,appendChild:blank,querySelector:s=>s==='.mp-result-title'?{append:blank}:null,querySelectorAll:()=>[],getBoundingClientRect:()=>({height:100})});
 let modals=0,now=10000,ok=true,db={};
 const document={...element(),documentElement:element(),body:{...element(),appendChild(el){if(el.className==='mp-result-modal')modals++}},getElementById:id=>elements[id]??=element(),createElement:element,querySelector:x=>x==='.mp-result-modal'&&modals?{}:null};
 const jobsAdd=(fn,ms)=>{let j={fn,ms};jobs.push(j);return j};
