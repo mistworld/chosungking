@@ -7944,6 +7944,19 @@
         }
         body.turn-mode #turnModeUsedWords .recent {color:#87ffbb!important}
         body.turn-mode #gameScreen .input-section {position:relative}
+        @media (min-width:769px) {
+            body.turn-mode:not(.phone-room) #wordInput,
+            body.turn-mode:not(.phone-room) #mpChatInput,
+            body.turn-mode:not(.phone-room) #modalChatInput {
+                min-width:0; text-align:left; line-height:1.35;
+            }
+            body.turn-mode:not(.phone-room) #wordInput.my-turn {
+                animation:none; border-color:#83ffbf; box-shadow:0 0 12px #29ef9170;
+            }
+            body.turn-mode:not(.phone-room) #chatMessages {
+                scrollbar-gutter:stable; overflow-anchor:none;
+            }
+        }
         body.turn-mode #turnNotice:not(:empty) {
             position:absolute;display:block;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);
             width:max-content;max-width:100%;z-index:10;pointer-events:none;background:#ffcf70;color:#301730;
@@ -11839,7 +11852,7 @@ function resetTurnEvents(room) {
 function lossFeedback(eliminated) {
     if(eliminated){
         if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-            document.body.animate?.([0,-5,4,-3,2,0].map(x=>({translate:x+'px 0'})),{duration:300});
+            document.getElementById('consonants')?.animate?.([0,-3,2,-1,0].map(x=>({translate:x+'px 0'})),{duration:210});
         const flash=document.createElement('div');
         flash.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:2147483647;box-shadow:inset 0 0 70px #ff414177';
         document.body.appendChild(flash);
@@ -16547,7 +16560,10 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
                 if(!response.ok) throw Error('chat '+response.status);
                 if(input.value.trim()===message) input.value='';
 
-                input.focus();
+                if (input.isConnected && document.activeElement !== input &&
+                    (document.activeElement === document.body || document.activeElement === input.nextElementSibling)) {
+                    input.focus({preventScroll:true});
+                }
 
             } catch (error) {
                 delete input.dataset.busy;
@@ -17318,7 +17334,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
                 const modalInput = document.getElementById('modalChatInput');
 
-                if (modalInput) modalInput.focus();
+                if (modalInput && document.activeElement !== modalInput) modalInput.focus({preventScroll:true});
 
             }, 300);
 
