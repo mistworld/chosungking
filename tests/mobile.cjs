@@ -39,6 +39,16 @@ const { chromium } = require('playwright');
       await page.click('.mp-join-btn');
       await page.waitForSelector('.phone-room [data-self]');
       assert.match(await page.innerText('#phoneLobby'),/4 \/ 4명/);
+      const rules=page.locator(mode==='turn'?'.room-turn':'.room-time');
+      assert.ok(await rules.isVisible());
+      for (const [width,height] of [[320,568],[360,740],[430,932]]) {
+        await page.setViewportSize({width,height});
+        await page.waitForTimeout(120);
+        if(process.env.SHOTS) await page.screenshot({path:'../lobby-'+mode+width+'.png'});
+        const exit=await page.locator('#gameModeButtons button:visible').last().boundingBox();
+        assert.ok(exit && exit.y+exit.height<=height,JSON.stringify({exit,width,height}));
+      }
+      await page.setViewportSize({width:360,height:740});
       await page.click('#phoneBar button[aria-expanded]');
       await page.waitForSelector('#phoneChat input');
       await page.click('#phoneBar button[aria-expanded]');

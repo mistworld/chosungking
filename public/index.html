@@ -28,21 +28,21 @@
 
     <meta property="og:url" content="https://www.chosungking.com/" />
 
-    <meta property="og:image" content="https://www.chosungking.com/chosungking.png" />
+    <meta property="og:image" content="https://www.chosungking.com/icon-512.png?v=csk1" />
 
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:card" content="summary" />
 
     <meta name="twitter:title" content="초성킹 | 혼자 또는 친구와 즐기는 무료 한글 초성게임" />
 
     <meta name="twitter:description" content="초성 6개로 180초 동안 몇 단어까지 만들 수 있을까요? 설치 없이 폰과 PC에서 혼자 기록에 도전하거나 친구와 실시간 턴제 대결을 즐겨 보세요." />
 
-    <meta name="twitter:image" content="https://www.chosungking.com/chosungking.png" />
+    <meta name="twitter:image" content="https://www.chosungking.com/icon-512.png?v=csk1" />
 
     <meta name="theme-color" content="#fd79a8">
 
-    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="manifest" href="/manifest.webmanifest?v=csk1">
 
-    <link rel="icon" href="/pwa-icon.svg" type="image/svg+xml">
+    <link rel="icon" href="/icon-192.png?v=csk1" type="image/png">
 
     <!-- Force deploy: 2024-12-10-서버시간동기화수정-재배포-확인 -->
 
@@ -7962,10 +7962,10 @@
         }
     </style>
 
-<link rel="icon" href="/favicon.ico" sizes="32x32">
-<link rel="apple-touch-icon" href="/icon-192.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<link rel="icon" href="/favicon.ico?v=csk1" sizes="32x32">
+<link rel="apple-touch-icon" href="/icon-192.png?v=csk1">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
 <meta property="og:image:alt" content="초성킹 • 초성 6개로 몇 단어까지 만들 수 있을까요?">
 <script src="/share.js"></script>
 <style>
@@ -8102,7 +8102,7 @@
 
         <div id="gameStartSection" class="game-start-section">
 
-            <div class="start-crown">👑</div>
+            <div class="start-crown"><img src="/icon-192.png?v=csk1" width="78" height="78" alt="" style="display:block;margin:auto;border-radius:21%"></div>
 
             <h1 class="start-title">초성킹</h1>
 
@@ -8114,7 +8114,7 @@
 
 
 
-            <div class="mobile-start-title" id="mobileStartTitle">👑초성킹👑</div>
+            <div class="mobile-start-title" id="mobileStartTitle"><img src="/icon-192.png?v=csk1" width="44" height="44" alt="" style="vertical-align:middle;border-radius:22%;margin-right:9px">초성킹</div>
 
             
 
@@ -8142,7 +8142,7 @@
 
                         4글자: 400점 / 5글자: 900점<br>
 
-                        <span class="special">✨ 특별초성(ㄲㄸㅃㅆㅉㅊㅋㅌㅍ) 각 +20점</span>
+                        <span class="special">특별초성(ㄲㄸㅃㅆㅉㅊㅋㅌㅍ) +20점</span>
 
                     </div>
 
@@ -8246,7 +8246,7 @@
 
             <!-- 이름 변경 버튼 (방 입장 전에만 표시, 시작 버튼 위 가운데) -->
 
-            <nav class="more-play" aria-label="초성게임 더 즐기기"><a href="/daily/">오늘의 초성퀴즈</a><a href="/guide/">게임 방법</a></nav>
+            <nav class="more-play" aria-label="초성게임 더 즐기기"><a href="/guide/">게임 방법</a></nav>
             <div class="change-name-container" id="changeNameContainer" style="display: none;">
 
                 <button id="changeNameBtn" class="change-name-btn" onclick="changePlayerName()">
@@ -12240,7 +12240,7 @@ async function flushScore(q=scoreQueue,final=false){
 
                 if (togetherBtn) togetherBtn.style.display = '';
 
-                if (soloBtn) soloBtn.textContent = '게임시작';
+                if (soloBtn) soloBtn.textContent = '혼자하기';
 
                 if (bestScoreEl) bestScoreEl.textContent = `최고기록 : ${gameState.bestScore}점`;
 
@@ -12955,7 +12955,7 @@ async function flushScore(q=scoreQueue,final=false){
 
                     if (startInstruction) {
 
-                        startInstruction.innerHTML = '제시된 초성으로 순서 상관없이 단어를 만드세요!<br><span style="color: #6bff6b; filter: hue-rotate(120deg) saturate(1.5) brightness(1.2);">하트❤️</span>를 모아 생존하세요!';
+                        startInstruction.innerHTML = '첫 차례 10초, 이후 5초!<br>3글자 이상 또는 특별초성으로 <span style="color: #6bff6b; filter: hue-rotate(120deg) saturate(1.5) brightness(1.2);">하트❤️</span>를 모아 생존하세요!';
 
                     }
 
@@ -12991,7 +12991,7 @@ async function flushScore(q=scoreQueue,final=false){
 
                     if (startInstruction) {
 
-                        startInstruction.innerHTML = '제시된 초성으로 순서 상관없이<br>맘껏 단어를 만드세요!';
+                        startInstruction.innerHTML = '순서 상관없이 되도록 긴 단어를 맞히세요.<br>특별초성은 보너스!';
 
                     }
 
@@ -13315,7 +13315,7 @@ async function flushScore(q=scoreQueue,final=false){
 
                     if (startInstruction) {
 
-                        startInstruction.innerHTML = '제시된 초성으로 순서 상관없이 단어를 만드세요!<br><span style="color: #6bff6b; filter: hue-rotate(120deg) saturate(1.5) brightness(1.2);">하트❤️</span>를 모아 생존하세요!';
+                        startInstruction.innerHTML = '첫 차례 10초, 이후 5초!<br>3글자 이상 또는 특별초성으로 <span style="color: #6bff6b; filter: hue-rotate(120deg) saturate(1.5) brightness(1.2);">하트❤️</span>를 모아 생존하세요!';
 
                     }
 
@@ -13351,7 +13351,7 @@ async function flushScore(q=scoreQueue,final=false){
 
                     if (startInstruction) {
 
-                        startInstruction.innerHTML = '제시된 초성으로 순서 상관없이<br>맘껏 단어를 만드세요!';
+                        startInstruction.innerHTML = '순서 상관없이 되도록 긴 단어를 맞히세요.<br>특별초성은 보너스!';
 
                     }
 
@@ -19048,8 +19048,8 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
         window.leaveRoom = leaveRoom;
 
     </script>
-    <link rel="stylesheet" href="/phone-room.css?v=4pt3">
-    <script src="/phone-room.js?v=4pt3"></script>
+    <link rel="stylesheet" href="/phone-room.css?v=4pt4">
+    <script src="/phone-room.js?v=4pt4"></script>
 
 </body>
 

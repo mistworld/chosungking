@@ -20,18 +20,13 @@ await shot('homeNew');
 for(const a of await p.locator('.more-play a,.mode-start-btn').all()){
 const r=await a.boundingBox();assert.ok(r&&r.y>=0&&r.y+r.height<=height+1,JSON.stringify(r));assert.ok(await a.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}));await a.click({trial:true})
 }
-await p.click('a[href="/guide/"]');await p.click('summary');await p.click('nav a[href="/daily/"]');
-await p.waitForSelector('.tiles b');await shot('daily');
-const answers=await p.evaluate(()=>{let words=[];for(let i=0;i<3;i++)document.querySelector('#hint').click();return [...document.querySelectorAll('li b')].map(e=>e.innerText[0])});
-const list=fs.readFileSync(path.join(__dirname,'../public/daily/game.js'),'utf8').match(/'[가-힣]{2}\|[^']+'/g).map(s=>s.slice(1,-1).split('|'));
-const clues=await p.locator('li').allTextContents(),words=clues.map((c,i)=>list.find(([w,h])=>c.startsWith(h)&&w.startsWith(answers[i]))[0]);
-assert.equal(await p.locator('.tiles b').count(),6);
-for(const word of ['가가',words[0],words[0],...words.slice(1)]){await p.fill('input',word);await p.click('form button')}
-await p.reload();assert.equal(await p.locator('li.done').count(),3);
-await p.click('#share');const data=await p.evaluate(()=>window.shared);assert.ok(data.url.endsWith('/daily/')&&data.text.includes('3/3')&&!words.some(w=>data.text.includes(w)));
+await p.click('a[href="/guide/"]');await p.waitForSelector('table');
+assert.equal(await p.locator('a[href="/daily/"]').count(),0);
+assert.equal(await p.locator('h2').count(),2);
+await shot('guide');
 await p.click('.cta');await p.waitForSelector('.more-play a');await p.evaluate(()=>{gameState.usedWords=['고래'];gameState.score=10;showGameEndScreen()});
 await p.click('[onclick="copyGameResult()"]');assert.ok((await p.evaluate(()=>window.shared.text)).includes('10점'));
-assert.deepEqual(errors,[]);console.log('PASS home, guide, quiz, resume, share and solo',width);await p.close()
+assert.deepEqual(errors,[]);console.log('PASS home, guide, share and solo',width);await p.close()
 }
 }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

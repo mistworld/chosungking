@@ -31,7 +31,34 @@
   chat.append(form);
   const lobby = document.createElement('div');
   lobby.id='phoneLobby';
-  lobby.innerHTML='<b></b><span></span>';
+  lobby.innerHTML=`
+    <b></b>
+    <div class="room-guide">
+      <strong>초성 6개로 순서 상관없이</strong>
+      <div>두 글자 이상의 단어를 맞히세요!</div>
+      <div class="room-turn">
+        <div class="room-clock">첫 차례 10초 · 이후 5초</div><div>3글자 이상이나 특별초성으로 ♥ 모으기</div>
+        <dl>
+          <dt>특별초성 포함 2글자</dt><dd>♥ 1개</dd>
+          <dt>3글자</dt><dd>♥ 1개</dd>
+          <dt>4글자</dt><dd>♥ 3개</dd>
+          <dt>5글자 이상</dt><dd>♥ 5개</dd>
+        </dl>
+        <div class="room-extra">특별초성　ㄲ ㄸ ㅃ ㅆ ㅉ ㅊ ㅋ ㅌ ㅍ</div>
+        <strong>끝까지 살아남는 사람이 초성킹!</strong>
+      </div>
+      <div class="room-time">
+        <div class="room-clock">180초 · 되도록 긴 단어에 도전!</div>
+        <dl>
+          <dt>2글자</dt><dd>10점</dd><dt>3글자</dt><dd>100점</dd>
+          <dt>4글자</dt><dd>400점</dd><dt>5글자</dt><dd>900점</dd>
+          <dt>6글자</dt><dd>1,500점</dd>
+        </dl>
+        <div class="room-extra">특별초성 ㄲ ㄸ ㅃ ㅆ ㅉ ㅊ ㅋ ㅌ ㅍ<br>하나당 20점 추가!</div>
+        <strong>가장 높은 점수를 얻으면 승리!</strong>
+      </div>
+    </div>
+    <span></span>`.trim();
   $('gameStartSection').prepend(lobby);
   const field = form.querySelector('input');
   const historyPanel = $('chatMessages');
@@ -180,9 +207,9 @@
     }
     if (!playing) {
       const info=$('roomInfoInChat').querySelector('.turn-room-title').textContent;
-      lobby.firstChild.textContent=info || '초성킹';
-      lobby.lastChild.textContent=players.length+' / '+ROOM_LIMIT+'명  ·  '+(multiplayerState.isHost ?
-        (turn && players.length<2?'한 명 더 오면 시작할 수 있어요':turn?'첫 차례 10초, 다음부터 5초':'혼자 시작해도 중간에 합류할 수 있어요'):'방장이 시작하면 함께 플레이해요');
+      lobby.firstElementChild.textContent=info || '초성킹';
+      lobby.lastElementChild.textContent=players.length+' / '+ROOM_LIMIT+'명  ·  '+(multiplayerState.isHost ?
+        (turn && players.length<2?'한 명 더 오면 시작할 수 있어요':turn?'게임을 시작할 수 있어요':'혼자 시작해도 중간에 합류할 수 있어요'):'방장의 시작을 기다리는 중…');
     }
   }
   const observer=new MutationObserver(sync);
