@@ -35,7 +35,7 @@ export async function onRequest(context) {
             id: roomId,
             createdAt: Date.now(),
             players: [],
-            maxPlayers: 5,
+            maxPlayers: 4,
             acceptingPlayers: true,
             gameStarted: false,  // 명시적으로 false 설정
             roundNumber: 0       // 🆕 라운드 번호 (0: 대기, 1: 1판, 2: 2판...)

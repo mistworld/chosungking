@@ -50,6 +50,14 @@
     if (document.body.classList.contains('phone-room') && !document.body.classList.contains('phone-chat') && $('chatMessages').childElementCount)
       toggle.textContent = '채팅 •';
   }).observe($('chatMessages'),{childList:true});
+  const word = $('wordInput');
+  word.setAttribute('enterkeyhint','send');
+  word.setAttribute('autocorrect','off');
+  word.spellcheck=false;
+  // A tap on submit must not dismiss the keyboard between attempts.
+  game.querySelector('.submit-btn').addEventListener('mousedown', e=>{
+    if(small.matches && document.activeElement===word) e.preventDefault();
+  });
   const vv = window.visualViewport;
   function size(){
     if (!small.matches) return;
@@ -57,10 +65,11 @@
     style.setProperty('--phone-h',Math.floor(height)+'px');
     style.setProperty('--phone-y',(vv?.offsetTop || 0)+'px');
     document.body.classList.toggle('phone-short',height<500);
-    document.body.classList.toggle('phone-tiny',height<285);
+    document.body.classList.toggle('phone-tiny',height<268);
   }
   function sync(){
     const room = small.matches && multiplayerState.isMultiplayer && !!multiplayerState.roomId;
+    document.body.classList.toggle('phone-solo', small.matches && !multiplayerState.isMultiplayer && !game.classList.contains('hidden'));
     const result=room && !!document.querySelector('.mp-result-modal');
     const playing = room && !result && !game.classList.contains('hidden');
     const body = document.body.classList;
@@ -82,6 +91,7 @@
     const mine=$('consonants').classList.contains('active-turn');
     const title=playing ? (turn ? (mine ? '내 차례' : (current || '상대')+' 차례') : '시간제') :
       (turn?'턴제':'시간제')+' 대기실';
+    bar.classList.toggle('my-turn',playing && turn && mine);
     if(label.textContent!==title) label.textContent=title;
     const players=slots.querySelectorAll('[data-player-id]');
     for (const el of players) {
@@ -92,7 +102,7 @@
     if (!playing) {
       const info=$('roomInfoInChat').querySelector('.turn-room-title').textContent;
       lobby.firstChild.textContent=info || '초성킹';
-      lobby.lastChild.textContent=players.length+' / 5명  ·  '+(multiplayerState.isHost ?
+      lobby.lastChild.textContent=players.length+' / '+ROOM_LIMIT+'명  ·  '+(multiplayerState.isHost ?
         (turn && players.length<2?'한 명 더 오면 시작할 수 있어요':turn?'첫 차례 10초, 다음부터 5초':'혼자 시작해도 중간에 합류할 수 있어요'):'방장이 시작하면 함께 플레이해요');
     }
   }
@@ -102,5 +112,7 @@
   for(const event of ['resize','scroll']) vv?.addEventListener(event,size);
   window.addEventListener('resize',()=>{size();sync()});
   $('wordInput').addEventListener('focus',()=>{if(document.body.classList.contains('phone-chat')) openChat(false)});
+  small.addEventListener('change',()=>{size();sync()});
+  window.addEventListener('pageshow',()=>{size();sync()});
   size();sync();
 })();

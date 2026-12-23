@@ -12364,6 +12364,7 @@ async function flushScore(q=scoreQueue,final=false){
 
         // ===== 멀티플레이 시스템 (폴링 방식) =====
 
+        const ROOM_LIMIT = 4;
         const multiplayerState = {
 
             lastEliminatedPlayers: [], // 🆕 탈락 효과음용: 이전 탈락자 목록
@@ -12545,7 +12546,10 @@ async function flushScore(q=scoreQueue,final=false){
 
                             // 🆕 metadata 기반 - playerCount / roomNumber 사용
 
-                            const playerCount = room.playerCount || 0;
+                            const playerCount = room.playerCount ?? room.players?.length ?? 0;
+                            const lastId = localStorage.getItem('lastPlayerId_' + room.id);
+                            const returning = lastId && (!room.players?.length || room.players.some(p => (p.id || p) === lastId));
+                            const full = playerCount >= ROOM_LIMIT && !returning;
 
                             const roomTitle = room.title || '초성 배틀방';
 
@@ -12561,11 +12565,11 @@ async function flushScore(q=scoreQueue,final=false){
 
                                     <div class="mp-room-title">${roomNumber}. ${roomTitle} <span style="color: #fd79a8; font-weight: 800;">${gameMode}</span></div>
 
-                                    <div class="mp-room-status">(${playerCount}/5명)</div>
+                                    <div class="mp-room-status">(${playerCount}/${ROOM_LIMIT}명)</div>
 
                                 </div>
 
-                                <button class="mp-join-btn" onclick="joinRoom('${room.id}')">입장하기</button>
+                                <button class="mp-join-btn" ${full ? 'disabled' : ''} onclick="joinRoom('${room.id}')">${full ? '정원 마감' : '입장하기'}</button>
 
                             </div>
 
@@ -13059,6 +13063,16 @@ async function flushScore(q=scoreQueue,final=false){
 
                 const previousPlayerId = localStorage.getItem(`lastPlayerId_${roomId}`);
 
+                const check = await fetch('https://api.chosungking.com/api/game-state?roomId=' + encodeURIComponent(roomId), {cache:'no-store'});
+                if (check.ok) {
+                    const {players} = await check.json();
+                    if (players?.length >= ROOM_LIMIT && !players.some(p => (p.id || p) === previousPlayerId)) {
+                        showMpToast('정원 4명이 모두 찼어요.');
+                        await showRoomList();
+                        return;
+                    }
+                }
+
                 if (previousPlayerId) {
 
                     // 이전 playerId가 있으면 재사용 (서버에서 적절히 처리)
@@ -13111,6 +13125,12 @@ async function flushScore(q=scoreQueue,final=false){
 
                     // 닉네임 중복 에러 처리: 토스트 대신 모달 내부에 메시지 표시
 
+                    if (errorData.error === 'Room is full' || errorData.error === 'ROOM_FULL') {
+                        multiplayerState.isMultiplayer = false;
+                        multiplayerState.roomId = null;
+                        showMpToast('정원 4명이 모두 찼어요.');
+                        return;
+                    }
                     if (errorData.error === 'DUPLICATE_NAME') {
 
                         // 모달이 이미 열려있으면 메시지만 업데이트, 아니면 모달 열기
@@ -15576,9 +15596,9 @@ async function flushScore(q=scoreQueue,final=false){
 
             
 
-            // 최대 5개 슬롯 (방 최대 인원)
+            // 기존 방 참가자는 전환 중에도 모두 표시
 
-            const maxSlots = 5;
+            const maxSlots = Math.max(ROOM_LIMIT, sortedPlayers.length);
 
             let html = '';
 
@@ -19036,8 +19056,8 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
         window.leaveRoom = leaveRoom;
 
     </script>
-    <link rel="stylesheet" href="/phone-room.css">
-    <script src="/phone-room.js"></script>
+    <link rel="stylesheet" href="/phone-room.css?v=4p">
+    <script src="/phone-room.js?v=4p"></script>
 
 </body>
 

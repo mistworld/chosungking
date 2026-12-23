@@ -12,8 +12,8 @@ const { chromium } = require('playwright');
       page.on('pageerror',err=>errors.push(err.message));
       page.setDefaultTimeout(5000);
       const room = {id:'test',title:'초성킹 한판',roomNumber:1,gameMode:mode,hostId:'p0',
-        players:['현희','노트북','초성왕','가나다'].map((name,i)=>({id:'p'+i,name})),
-        gameStarted:false,playerCount:4,playerLives:{p0:1,p1:2,p2:1,p3:1},scores:{p1:123456},roundNumber:0};
+        players:['현희','노트북','초성왕'].map((name,i)=>({id:'p'+i,name})),
+        gameStarted:false,playerCount:3,playerLives:{p0:1,p1:2,p2:1},scores:{p1:123456},roundNumber:0};
       await page.route('**/*',route=>{
         const u = new URL(route.request().url());
         if(u.host==='local.test' && ['/','/phone-room.css','/phone-room.js','/share.js'].includes(u.pathname))
@@ -28,14 +28,22 @@ const { chromium } = require('playwright');
       await page.goto('https://local.test/');
       await page.evaluate(()=>localStorage.setItem('playerName','여덟글자닉네임임'));
       await page.click('.mode-start-btn.together');
+      await page.waitForSelector('.mp-join-btn');
+      room.playerCount=4;
+      await page.evaluate(()=>showRoomList());
+      assert.equal(await page.isDisabled('.mp-join-btn'),true);
+      assert.match(await page.innerText('.mp-room-status'),/4\/4명/);
+      room.playerCount=3;
+      await page.evaluate(()=>showRoomList());
       await page.click('.mp-join-btn');
       await page.waitForSelector('.phone-room [data-self]');
+      assert.match(await page.innerText('#phoneLobby'),/4 \/ 4명/);
       await page.click('#phoneBar button');
       await page.waitForSelector('#phoneChat input');
       await page.click('#phoneBar button');
       const now=Date.now();
       Object.assign(room,{gameStarted:true,roundNumber:1,startTime:now,turnStartTime:now,
-        currentTurnPlayerId:room.players[4].id,usedWords:[],consonants:Array.from('ㄱㄴㄸㅍㄱㄹ',char=>({char}))});
+        currentTurnPlayerId:room.players[3].id,usedWords:[],consonants:Array.from('ㄱㄴㄸㅍㄱㄹ',char=>({char}))});
       await page.evaluate(data=>{
         multiplayerState.lastRoomData=data;
         joinActiveGame(data);
@@ -56,8 +64,27 @@ const { chromium } = require('playwright');
           });
           return [players.length,letters.length,bad.map(el=>el.className),players.some(el=>el.dataset.nick==='여덟글자닉네임임')];
         });
-        assert.deepEqual(result,[5,6,[],true],mode+' '+width+'x'+height+' '+JSON.stringify(result));
+        assert.deepEqual(result,[4,6,[],true],mode+' '+width+'x'+height+' '+JSON.stringify(result));
       }
+      await page.setViewportSize({width:360,height:740});
+      for(const height of [320,245]){
+        await page.evaluate(h=>{
+          const v=visualViewport;
+          Object.defineProperties(v,{offsetTop:{value:42,configurable:true},height:{value:h,configurable:true}});
+          v.dispatchEvent(new Event('resize'));
+        },height);
+        await page.waitForTimeout(180);
+        const clipped=await page.evaluate(()=>[...document.querySelectorAll('[data-nick],.consonant,#wordInput,.submit-btn,body.turn-mode #phoneBar output,body:not(.turn-mode) #timer')].filter(el=>{
+          const r=el.getBoundingClientRect();
+          return r.top<41 || r.bottom>43+visualViewport.height || !r.height;
+        }).map(el=>el.id||el.className));
+        assert.deepEqual(clipped,[],mode+' keyboard '+height+' '+clipped);
+      }
+      await page.evaluate(()=>{
+        delete visualViewport.height;
+        delete visualViewport.offsetTop;
+        visualViewport.dispatchEvent(new Event('resize'));
+      });
       room.endTime=Date.now();
       const me=room.players.at(-1).id;
       room.turnCount={[me]:11};
@@ -74,7 +101,7 @@ const { chromium } = require('playwright');
       assert.equal(await page.getAttribute('.mp-result-banner a','href'),'https://smartstore.naver.com/gemfarm');
       assert.deepEqual(errors,[]);
       await page.close();
-      console.log('PASS mobile lobby, chat, 5 players, 6 viewport sizes and results:',mode);
+      console.log('PASS mobile lobby, chat, 4 players, 6 viewport sizes and results:',mode);
     }
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});

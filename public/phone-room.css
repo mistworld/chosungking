@@ -14,14 +14,14 @@
 }
 body.phone-room {
   --top:calc(var(--phone-y,0px) + env(safe-area-inset-top,0px));
-  --head:40px;--row:32px;--rows:1;
+  --head:50px;--row:40px;--rows:1;
   --board:calc(var(--top) + var(--head));
   --start:calc(var(--board) + var(--rows)*var(--row) + 6px);
   --space:calc(var(--phone-h) - var(--head) - var(--rows)*var(--row) - 12px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
-  --ink:#273452;--paper:#fff;--chip:#eef3fb;
+  --ink:#202e49;--paper:#fff7df;--chip:#fff;
 }
-body.phone-room.turn-mode {--ink:#f1f3ff;--paper:#17182b;--chip:#303450}
-body.phone-room.phone-short {--head:33px;--row:24px}
+body.phone-room.turn-mode {--ink:#f1f3ff;--paper:#12192e;--chip:#24314c}
+body.phone-room.phone-short {--head:clamp(32px,calc(var(--phone-h)*.12),44px);--row:clamp(24px,calc(var(--phone-h)*.1),36px)}
 body.phone-room:has(#playerSlotsLeft .player-slot:nth-child(3):not(.empty)){--rows:2}
 body.phone-room:has(#playerSlotsLeft .player-slot:nth-child(5):not(.empty)){--rows:3}
 .phone-room .header,.phone-room #mpWaitingChat,.phone-room #gameStartSection > :not(#gameModeButtons),
@@ -40,17 +40,17 @@ body.phone-room:has(#playerSlotsLeft .player-slot:nth-child(5):not(.empty)){--ro
 .phone-room:not(.phone-results) #playerSlotsLeft {
   position:fixed!important;top:var(--board)!important;left:0!important;width:100%!important;
   height:auto!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));transform:none!important;
-  padding:0 6px!important;gap:2px 4px!important;box-sizing:border-box;
+  padding:0 6px!important;gap:3px 5px!important;box-sizing:border-box;
 }
 .phone-room #playerSlotsLeft .player-slot:not(.empty) {
   display:flex!important;flex-direction:row!important;align-items:center;justify-content:space-between;
-  padding:0 5px!important;gap:2px!important;box-sizing:border-box;width:100%!important;
-  height:calc(var(--row) - 2px)!important;min-height:0!important;margin:0!important;
+  padding:0 7px!important;gap:2px!important;box-sizing:border-box;width:100%!important;
+  height:calc(var(--row) - 3px)!important;min-height:0!important;margin:0!important;
   background:var(--chip)!important;color:var(--ink)!important;border:0!important;border-radius:7px!important;
   transform:none!important;animation:none!important;box-shadow:none!important;
 }
-.phone-room #playerSlotsLeft .player-slot[data-self]{border-left:4px solid #fa8b62!important}
-.phone-room #playerSlotsLeft .player-slot.current-turn {background:#12634e!important;--ink:white;box-shadow:inset 0 0 0 2px #65ffb6!important}
+.phone-room #playerSlotsLeft .player-slot[data-self]{border-left:3px solid #fb9963!important}
+.phone-room #playerSlotsLeft .player-slot.current-turn {background:#115044!important;--ink:white;box-shadow:inset 0 0 0 2px #65ffb6!important}
 .phone-room #playerSlotsLeft :is(.slot-header,.slot-info,.slot-info-row,.slot-name,.slot-score) {
   width:auto!important;max-width:none!important;min-width:0!important;height:auto!important;
   padding:0!important;margin:0!important;border:0!important;line-height:1.1!important;
@@ -72,36 +72,6 @@ body.phone-room:has(#playerSlotsLeft .player-slot:nth-child(5):not(.empty)){--ro
 }
 .phone-room #gameStartSection #gameModeButtons {display:flex;position:static!important;margin:0!important;gap:8px;width:100%}
 .phone-room #gameModeButtons button {font-size:16px!important;padding:12px 4px!important;flex:1;min-width:0}
-.phone-room #gameScreen #timeModeInfo:not(.hidden) {height:auto!important;margin:0;padding:0;display:flex;width:100%;gap:3px}
-.phone-room #timeModeInfo .info-box {font-size:12px!important;padding:2px!important;line-height:1.1}
-.phone-room #timeModeInfo .info-box div {font-size:18px!important}
-.phone-room #gameScreen #turnModeTimer {font-size:clamp(21px,calc(var(--space)*.14),56px)!important;line-height:1!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important}
-.phone-room #gameScreen #consonants {
-  width:100%!important;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px!important;
-  margin:0!important;padding:5px!important;box-sizing:border-box;height:auto!important;min-height:0!important;
-}
-.phone-room #gameScreen #consonants .consonant {
-  width:100%!important;min-width:0!important;height:clamp(32px,calc(var(--space)*.18),67px)!important;
-  font-size:clamp(20px,7vw,35px)!important;min-height:0!important;padding:0!important
-}
-body.phone-room #gameScreen #timeModeDefinition {
-  display:flex!important;min-height:0!important;max-height:95px!important;height:auto!important;
-  width:100%;margin:0!important;padding:3px!important;box-sizing:border-box
-}
-.phone-room #gameScreen #turnAnswerRow {height:32px;gap:3px}
-.phone-room #turnAnswer {font-size:clamp(20px,6vw,29px)}
-.phone-room #turnBonus,.phone-room #turnWho {font-size:13px}
-.phone-room #gameScreen #definitionText {font-size:14px;overflow:auto;max-height:40px}
-body.phone-room #gameScreen #turnModeUsedWords:not(.hidden) {display:block!important;height:auto!important;max-height:110px!important;min-height:0!important;overflow:auto!important;margin:0!important}
-body.phone-short.phone-room #gameScreen #turnModeUsedWords,body.phone-short.turn-mode.phone-room #gameScreen #definitionText {display:none!important}
-.phone-room #gameScreen .input-section {
-  display:flex!important;flex:none!important;position:relative!important;inset:auto!important;transform:none!important;
-  padding:0!important;width:100%!important;gap:6px!important;margin:0!important;height:44px!important;
-}
-.phone-room #gameScreen #wordInput,.phone-room #phoneChat input {
-  flex:1;min-width:0!important;height:42px!important;font-size:17px!important;padding:4px 8px!important;box-sizing:border-box;
-}
-.phone-room #gameScreen .submit-btn {width:68px!important;height:42px!important;font-size:17px!important;padding:0!important}
 body.phone-room.phone-chat #chatContainer {
   display:flex!important;position:fixed!important;top:var(--board)!important;left:5px!important;right:5px!important;
   width:calc(100% - 10px)!important;height:calc(var(--phone-h) - var(--head) - 12px - env(safe-area-inset-top,0px))!important;
@@ -144,9 +114,6 @@ body.phone-room.phone-short.turn-mode #phoneBar strong {max-width:55vw;font-size
 body.phone-play.phone-short.turn-mode #gameScreen #turnModeTimer {display:none!important}
 body.phone-play.phone-short.turn-mode #phoneBar output {display:block;color:#86ffc2;font-size:22px;font-weight:900}
 body.phone-play.phone-short.turn-mode #phoneBar output.urgent {color:#ff96a5}
-body.phone-room.phone-short #gameScreen #consonants {flex-shrink:0}
-body.phone-room.phone-short #gameScreen #timeModeDefinition {margin:auto 0!important}
-body.phone-room.phone-short #gameScreen .input-section {margin-top:0!important}
 body.phone-results #playerSlotsLeft,body.phone-results .container,body.phone-results .mp-result-chat {display:none!important}
 body.phone-results .mp-result-modal {
   top:var(--board)!important;height:calc(var(--phone-h) - var(--head) - env(safe-area-inset-top,0px))!important;
@@ -162,18 +129,129 @@ body.phone-results .mp-result-player-name,body.phone-results .mp-result-player-s
 body.phone-room.phone-chat #phoneBar {z-index:10003}
 body.phone-room #phoneBar strong {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 body.phone-room #phoneBar button {flex-shrink:0}
-body.phone-room.phone-short #gameScreen #turnModeUsedWords {display:none!important}
-body.phone-room #gameScreen .input-section {border:none!important}
-body.phone-room.phone-tiny #gameScreen #timeModeDefinition {display:none!important}
-body.phone-room.phone-tiny #gameScreen {padding:2px!important;gap:2px!important}
-body.phone-room.phone-tiny #gameScreen #consonants {padding:2px!important}
-.phone-room #gameScreen .input-section {background:transparent!important;box-shadow:none!important}
-.phone-room #gameScreen #turnModeUsedWords {width:100%!important;box-sizing:border-box}
-.phone-room #gameScreen #turnModeUsedWords:empty {display:none!important}
-.phone-room:not(.turn-mode) #gameScreen #timeModeDefinition:has(#definitionText:empty) {display:none!important}
-.phone-room #gameScreen #consonants {border-radius:14px!important}
-.phone-room #gameScreen #timeModeDefinition {border-radius:12px!important}
-.phone-room:not(.phone-short) #gameScreen #turnModeTimer {width:90px!important;border-radius:22px!important}
-.phone-room #gameScreen #turnModeUsedWords:not(:empty) {max-height:min(120px,calc(var(--space)*.20))!important}
-.phone-room.phone-short #gameScreen #timeModeInfo .info-box {font-size:12px!important}
-.phone-room #gameModeButtons button {white-space:nowrap}
+/* The board fits the visible area above the IME, including a panned viewport. */
+body.phone-solo {
+  --top:calc(var(--phone-y,0px) + env(safe-area-inset-top,0px));
+  --start:var(--top);--paper:#fff7df;--ink:#202e49;
+  --space:calc(var(--phone-h) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 6px);
+}
+body:is(.phone-play,.phone-solo){
+  --accent:#ffbf39;--tile:#fff;--shade:#e6c27c;--muted:#605843;
+  --pad:clamp(6px,2.7vw,17px);
+  --key:clamp(34px,min(15vw,calc(var(--space)*.28)),82px);
+  --input:clamp(40px,calc(var(--space)*.21),56px);
+  background:var(--paper)!important;
+}
+body.phone-play.turn-mode{
+  --tile:#f2f5ff;--accent:#b8b5ff;--shade:#9aabc9;--muted:#b8c5df;
+}
+body.phone-play.turn-mode:has(#consonants.active-turn){
+  --accent:#61f6bb;--tile:#ddfff1;--shade:#48c8a1;
+}
+.phone-solo :is(.header,#emojiDisplay,#timeModeGuide,.game-content,#chatContainer),
+.phone-play #gameScreen .settings-btn{display:none!important}
+.phone-solo .container{transform:none!important;overflow:visible!important}
+.phone-room #phoneBar button{background:var(--chip);color:var(--ink);padding:4px 13px;border-radius:18px}
+.phone-room #phoneBar.my-turn strong:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#60ffc0;box-shadow:0 0 10px #60ffc0;margin-right:7px}
+.phone-room #phoneBar output {position:absolute;left:50%;transform:translateX(-50%);font-variant-numeric:tabular-nums}
+body.phone-room.phone-short.turn-mode #phoneBar strong {max-width:40vw}
+body:is(.phone-solo,.phone-play) .container #gameScreen:not(.hidden){
+  position:fixed!important;top:var(--start)!important;left:0!important;right:0!important;
+  width:100%!important;max-width:none!important;height:var(--space)!important;min-height:0!important;max-height:none!important;
+  box-sizing:border-box;display:flex!important;flex-direction:column!important;align-items:center;
+  justify-content:space-between!important;overflow:hidden!important;transform:none!important;
+  margin:0!important;padding:var(--pad)!important;gap:clamp(4px,calc(var(--space)*.025),14px)!important;
+  background:var(--paper)!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+}
+body.phone-play.turn-mode .container #gameScreen:not(.hidden):has(#consonants.active-turn){
+  box-shadow:inset 0 0 0 2px #53edb7,inset 0 0 28px #14ef8c24!important;
+  border-radius:16px!important;
+}
+body:is(.phone-play,.phone-solo) #gameScreen #consonants{
+  position:relative;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));
+  width:100%!important;max-width:520px!important;gap:clamp(4px,1.5vw,9px)!important;
+  flex:none!important;box-sizing:border-box;margin:0!important;padding:0 0 6px!important;
+  height:auto!important;min-height:0!important;background:transparent!important;
+  border:none!important;box-shadow:none!important;outline:none!important;align-items:center;
+}
+body.phone-play.turn-mode #gameScreen #consonants.timed{padding-bottom:14px!important}
+body.phone-play.turn-mode #consonants.timed::after{left:0;width:100%;bottom:0;height:4px}
+body:is(.phone-play,.phone-solo) #gameScreen #consonants .consonant{
+  display:grid!important;place-items:center;box-sizing:border-box;min-width:0!important;width:100%!important;
+  height:var(--key)!important;min-height:0!important;padding:0!important;margin:0!important;
+  border:0!important;border-radius:clamp(9px,3vw,15px)!important;background:var(--tile)!important;
+  color:#192947!important;font:900 clamp(22px,min(8.7vw,calc(var(--key)*.66)),43px)/1 "Malgun Gothic",sans-serif!important;
+  text-shadow:none!important;box-shadow:0 4px var(--shade),0 6px 9px #14204312!important;
+  transform:none!important;animation:none!important;
+}
+body:is(.phone-play,.phone-solo) #gameScreen #consonants .consonant.special{
+  color:#542d02!important;background:#ffda66!important;box-shadow:0 4px #e59a27!important;
+}
+body.phone-play.turn-mode:not(.phone-short) #gameScreen #turnModeTimer{
+  height:auto!important;min-height:0!important;padding:0!important;margin:0!important;
+  background:none!important;border:none!important;box-shadow:none!important;line-height:1.1!important;
+  font-size:clamp(32px,calc(var(--space)*.115),76px)!important;font-weight:900;color:var(--accent);
+}
+body:is(.phone-play,.phone-solo) #gameScreen #timeModeInfo:not(.hidden){
+  flex:none;display:flex!important;align-items:center;gap:4px!important;padding:0!important;margin:0!important;
+  width:100%!important;min-height:0!important;height:auto!important;background:none!important;box-shadow:none!important;border:0!important
+}
+body:is(.phone-play,.phone-solo) #timeModeInfo .info-box{
+  flex:1;min-width:0;padding:2px!important;border:0!important;margin:0!important;line-height:1.15;
+  background:none!important;box-shadow:none!important;color:var(--ink)!important;
+}
+body:is(.phone-play,.phone-solo) #timeModeInfo .info-box div:first-child{font-size:12px!important;color:var(--muted)!important}
+body:is(.phone-play,.phone-solo) #timeModeInfo .info-box div:last-child{
+  font-size:clamp(16px,5vw,24px)!important;font-weight:900!important;color:var(--ink)!important;
+  font-variant-numeric:tabular-nums;letter-spacing:-.04em;line-height:1.15;
+}
+body:is(.phone-play,.phone-solo) #timeModeInfo .reset-btn:not(.hidden){
+  display:block!important;position:static!important;font-size:12px!important;padding:6px!important;
+  width:auto!important;min-width:0!important;height:auto!important;margin:0!important;
+}
+body:is(.phone-play,.phone-solo) #gameScreen #timeModeDefinition{
+  display:flex!important;justify-content:center;align-items:center;flex:1 1 0;min-height:0!important;
+  height:auto!important;max-height:240px!important;width:100%;margin:0!important;padding:0!important;
+  background:none!important;box-shadow:none!important;border:0!important;overflow:hidden!important;
+}
+body:is(.phone-play,.phone-solo) #gameScreen #definitionText{
+  font-size:clamp(14px,4vw,19px)!important;line-height:1.4!important;color:var(--ink)!important;
+  overflow:auto!important;max-height:100%!important;min-height:0;text-align:center;padding:0!important;
+}
+.phone-play.turn-mode #gameScreen #turnAnswerRow{height:auto;min-height:0;gap:4px}
+.phone-play.turn-mode #turnAnswer {font-size:clamp(21px,7vw,34px);letter-spacing:0}
+.phone-play #turnWho,.phone-play #turnBonus{font-size:13px}
+.phone-play #turnWho{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
+.phone-play.turn-mode #turnAnswer:empty::before{content:"두 글자부터 · 순서는 자유";color:var(--muted);font-size:14px;font-weight:600;text-shadow:none;vertical-align:middle}
+.phone-play.turn-mode #turnAnswerRow:has(#turnAnswer:empty){display:flex;justify-content:center}
+body.phone-play #gameScreen #turnModeUsedWords:not(.hidden){
+  flex:0 1 auto;width:100%!important;box-sizing:border-box;min-height:0!important;
+  height:auto!important;max-height:min(155px,calc(var(--space)*.24))!important;overflow:auto!important;
+  margin:0!important;padding:7px!important;border:none!important;background:#202c46!important;
+}
+body.phone-play.phone-short #gameScreen #turnModeUsedWords,body.phone-play.phone-short.turn-mode #gameScreen #definitionText{display:none!important}
+body:is(.phone-play,.phone-solo) #gameScreen .input-section{
+  display:flex!important;position:relative!important;inset:auto!important;flex:none!important;
+  transform:none!important;box-sizing:border-box;padding:0!important;margin:0!important;width:100%!important;
+  height:var(--input)!important;gap:7px!important;background:none!important;border:none!important;box-shadow:none!important;
+}
+body:is(.phone-play,.phone-solo) #gameScreen #wordInput,.phone-room #phoneChat input{
+  flex:1;min-width:0!important;width:0!important;box-sizing:border-box;height:var(--input,42px)!important;
+  font-size:18px!important;line-height:1.25!important;padding:4px 8px!important;
+  color:#192947!important;background:white!important;border:2px solid var(--accent,#a7bacb)!important;
+  border-radius:13px!important;box-shadow:none!important;outline:0!important;transform:none!important;
+}
+body:is(.phone-play,.phone-solo) #gameScreen #wordInput::placeholder{font-size:15px;color:#68778e;opacity:1}
+body:is(.phone-play,.phone-solo) #gameScreen .submit-btn{
+  width:22%!important;min-width:62px!important;height:var(--input)!important;flex:none!important;
+  color:#192947!important;background:var(--accent)!important;font-size:18px!important;font-weight:900;
+  border:none!important;border-radius:13px!important;padding:0!important;box-shadow:none!important;transform:none!important;
+}
+body.phone-short:is(.phone-play,.phone-solo) #gameScreen:not(.hidden){padding:6px var(--pad)!important}
+body.phone-tiny:is(.phone-play,.phone-solo) #gameScreen:not(.hidden){padding:2px 6px!important;gap:2px!important}
+body.phone-tiny:is(.phone-play,.phone-solo) #gameScreen #timeModeInfo .info-box div:first-child{display:none!important}
+body.phone-play.phone-tiny.turn-mode #gameScreen #consonants.timed{padding-bottom:8px!important}
+body.phone-play.phone-tiny.turn-mode #gameScreen #turnAnswer{font-size:18px}
+.phone-room #gameModeButtons button{white-space:nowrap}
+
+.mp-join-btn:disabled { opacity:.6; cursor:not-allowed; }

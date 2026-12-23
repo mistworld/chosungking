@@ -45,7 +45,7 @@ export async function onRequest(context) {
         }
 
         // 플레이어 수 체크
-        if (roomData.players.length >= 5) {
+        if (roomData.players.length >= 4 && !roomData.players.some(p => p.id === playerId)) {
             return new Response(JSON.stringify({ error: 'Room is full' }), {
                 status: 400,
                 headers: { 'Content-Type': 'application/json', ...corsHeaders }

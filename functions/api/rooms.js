@@ -43,7 +43,7 @@ export async function onRequest(context) {
                             id: meta.id,
                             createdAt: meta.createdAt,
                             playerCount: meta.playerCount || 0,
-                            maxPlayers: 5,
+                            maxPlayers: 4,
                             players: [] // 클라이언트 호환성
                         });
                     }
@@ -57,7 +57,7 @@ export async function onRequest(context) {
                             id: roomData.id || key.name,
                             createdAt: roomData.createdAt,
                             playerCount: roomData.players?.length || 0,
-                            maxPlayers: 5,
+                            maxPlayers: 4,
                             players: []
                         });
                         
