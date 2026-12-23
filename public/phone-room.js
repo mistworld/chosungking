@@ -26,6 +26,34 @@
   lobby.innerHTML='<b></b><span></span>';
   $('gameStartSection').prepend(lobby);
   const field = form.querySelector('input');
+  const historyPanel = $('chatMessages');
+  const dock = document.createElement('div');
+  dock.id='phoneDock';
+  game.querySelector('.input-section').before(dock);
+  const preview = document.createElement('button');
+  preview.type='button';
+  preview.id='phonePreview';
+  preview.setAttribute('aria-live','polite');
+  preview.innerHTML='<b></b><span></span>';
+  preview.onclick=()=>openChat(true);
+  let expiry;
+  function clearPreview(){
+    clearTimeout(expiry);
+    preview.remove();
+  }
+  function previewMessage(row){
+    const name=row?.querySelector('.chat-name')?.textContent.replace(/:\s*$/,'');
+    if(!name || name===multiplayerState.playerName) return;
+    clearPreview();
+    preview.firstChild.textContent=name;
+    preview.lastChild.textContent=row.querySelector('.chat-text').textContent;
+    toggle.textContent='채팅 •';
+    if(document.body.classList.contains('phone-play')){
+      dock.before(preview);
+      expiry=setTimeout(clearPreview,3000);
+    } else bar.insertBefore(preview,toggle);
+  }
+  field.addEventListener('keydown',e=>e.stopPropagation());
   form.onsubmit = e => {
     e.preventDefault();
     if (field.value.trim()) sendChatMessageFromInput(field.value.trim());
@@ -33,12 +61,20 @@
     field.focus();
   };
   function openChat(on) {
+    clearPreview();
+    const inGame=on && document.body.classList.contains('phone-play');
+    if(inGame) dock.append(historyPanel,form);
+    else if(historyPanel.parentNode===dock){
+      chat.insertBefore(historyPanel,$('turnModeLeaveBtn'));
+      chat.append(form);
+    }
+    toggle.setAttribute('aria-controls',inGame?'phoneDock':'chatContainer');
     document.body.classList.toggle('phone-chat',on);
     toggle.textContent = on ? '닫기' : '채팅';
     toggle.setAttribute('aria-expanded', String(on));
     if(on) {
       $('chatMessages').scrollTop = $('chatMessages').scrollHeight;
-      field.focus();
+      field.focus({preventScroll:true});
     } else if (document.activeElement===field) field.blur();
   }
   toggle.onclick = () => {
@@ -46,10 +82,12 @@
     openChat(on);
     if(!on && gameState.gameRunning) $('wordInput').focus();
   };
-  new MutationObserver(() => {
-    if (document.body.classList.contains('phone-room') && !document.body.classList.contains('phone-chat') && $('chatMessages').childElementCount)
-      toggle.textContent = '채팅 •';
-  }).observe($('chatMessages'),{childList:true});
+  new MutationObserver(records=>{
+    if(!historyPanel.childElementCount) clearPreview();
+    if(!document.body.classList.contains('phone-room') || document.body.classList.contains('phone-chat')) return;
+    for(const record of records) for(const row of record.addedNodes)
+      if(row.nodeType===1 && row.isConnected) previewMessage(row);
+  }).observe(historyPanel,{childList:true});
   const word = $('wordInput');
   word.setAttribute('enterkeyhint','send');
   word.setAttribute('autocorrect','off');
@@ -66,6 +104,7 @@
     style.setProperty('--phone-y',(vv?.offsetTop || 0)+'px');
     document.body.classList.toggle('phone-short',height<500);
     document.body.classList.toggle('phone-tiny',height<268);
+    document.body.classList.toggle('phone-compact',height<316);
   }
   function sync(){
     const room = small.matches && multiplayerState.isMultiplayer && !!multiplayerState.roomId;

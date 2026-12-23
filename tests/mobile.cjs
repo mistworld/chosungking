@@ -6,9 +6,9 @@ const { chromium } = require('playwright');
 (async () => {
   const browser = await chromium.launch(process.env.CHANNEL ? {channel:process.env.CHANNEL} : {});
   try {
-    for (const mode of ['turn','time']) {
+    for (const mode of ['time','turn']) {
       const page = await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:360,height:740}});
-      const errors=[];
+      const errors=[],sent=[];
       page.on('pageerror',err=>errors.push(err.message));
       page.setDefaultTimeout(5000);
       const room = {id:'test',title:'초성킹 한판',roomNumber:1,gameMode:mode,hostId:'p0',
@@ -18,6 +18,7 @@ const { chromium } = require('playwright');
         const u = new URL(route.request().url());
         if(u.host==='local.test' && ['/','/phone-room.css','/phone-room.js','/share.js'].includes(u.pathname))
           return route.fulfill({path:path.join(__dirname,'../public',u.pathname==='/'?'index.html':u.pathname.slice(1))});
+        if(u.pathname==='/api/chat' && route.request().method()==='POST') sent.push(route.request().postDataJSON().message);
         if(u.pathname==='/api/join-room'){
           const {playerId,playerName}=route.request().postDataJSON();
           room.players.push({id:playerId,name:playerName});
@@ -38,9 +39,9 @@ const { chromium } = require('playwright');
       await page.click('.mp-join-btn');
       await page.waitForSelector('.phone-room [data-self]');
       assert.match(await page.innerText('#phoneLobby'),/4 \/ 4명/);
-      await page.click('#phoneBar button');
+      await page.click('#phoneBar button[aria-expanded]');
       await page.waitForSelector('#phoneChat input');
-      await page.click('#phoneBar button');
+      await page.click('#phoneBar button[aria-expanded]');
       const now=Date.now();
       Object.assign(room,{gameStarted:true,roundNumber:1,startTime:now,turnStartTime:now,
         currentTurnPlayerId:room.players[3].id,usedWords:[],consonants:Array.from('ㄱㄴㄸㅍㄱㄹ',char=>({char}))});
@@ -67,7 +68,7 @@ const { chromium } = require('playwright');
         assert.deepEqual(result,[4,6,[],true],mode+' '+width+'x'+height+' '+JSON.stringify(result));
       }
       await page.setViewportSize({width:360,height:740});
-      for(const height of [320,245]){
+      for(const height of [320,280,245]){
         await page.evaluate(h=>{
           const v=visualViewport;
           Object.defineProperties(v,{offsetTop:{value:42,configurable:true},height:{value:h,configurable:true}});
@@ -79,6 +80,42 @@ const { chromium } = require('playwright');
           return r.top<41 || r.bottom>43+visualViewport.height || !r.height;
         }).map(el=>el.id||el.className));
         assert.deepEqual(clipped,[],mode+' keyboard '+height+' '+clipped);
+        await page.evaluate(()=>addChatMessage('노트북','이거 보여? ㅋㅋㅋ 긴 메시지도 확인해볼게!'));
+        await page.waitForSelector('#phonePreview');
+        const capture=async name=>{
+          if(process.env.CHAT_SHOTS) await page.screenshot({path:'../'+mode+name+height+'.png',clip:{x:0,y:42,width:360,height}});
+        };
+        await capture('Preview');
+        const previewOK=await page.evaluate(()=>{
+          const r=document.querySelector('#phonePreview').getBoundingClientRect();
+          return r.height>=18 && r.top>=document.querySelector('#consonants').getBoundingClientRect().bottom-1 &&
+            r.bottom<=document.querySelector('#wordInput').getBoundingClientRect().top+1;
+        });
+        assert.ok(previewOK,mode+' preview '+height);
+        await page.click('#phoneBar button[aria-expanded]');
+        await page.waitForSelector('#phoneDock input');
+        await page.fill('#phoneDock input','나도 보여!');
+        await page.evaluate(()=>addChatMessage('노트북','시간 얼마 안 남았어 ㅋㅋ'));
+        await capture('Chat');
+        const layout=await page.evaluate(mode=>{
+          const box=sel=>document.querySelector(sel).getBoundingClientRect();
+          const tiles=box('#consonants'),clock=box(mode==='time'?'#timer':'#phoneBar output');
+          const messages=box('#chatMessages'),field=box('#phoneChat input');
+          return [clock.top>=41,clock.height>10,tiles.height>30,tiles.bottom<=messages.top+1,
+            messages.height>=20,messages.bottom<=field.top+1,field.bottom<=43+visualViewport.height,
+            document.activeElement===document.querySelector('#phoneChat input')];
+        },mode);
+        assert.ok(layout.every(Boolean),mode+' '+height+' '+layout);
+        await page.evaluate(()=>addChatMessage('노트북','<b>테스트</b>'));
+        assert.equal(await page.locator('#chatMessages b').count(),0);
+        const count=sent.length;
+        await page.press('#phoneDock input','Enter');
+        await page.waitForTimeout(130);
+        assert.deepEqual(sent.slice(count),['나도 보여!']);
+        await page.click('#phoneBar button[aria-expanded]');
+        await page.waitForSelector('#wordInput');
+        await page.evaluate(()=>addChatMessage(multiplayerState.playerName,'내 말'));
+        assert.equal(await page.isVisible('#phonePreview'),false);
       }
       await page.evaluate(()=>{
         delete visualViewport.height;
@@ -93,6 +130,10 @@ const { chromium } = require('playwright');
       await page.evaluate(data=>showFinalResults(data),room);
       await page.waitForSelector('.phone-results .mp-result-content');
       assert.equal(await page.isVisible('#chatContainer'),false);
+      await page.evaluate(()=>addChatMessage('노트북','한판 더?'));
+      await page.click('#phonePreview');
+      await page.waitForSelector('#phoneChat input');
+      await page.click('#phoneBar button[aria-expanded]');
       await page.click('.share-score');
       const shared=await page.evaluate(()=>window.shared);
       assert.equal(shared.url,'https://www.chosungking.com/');

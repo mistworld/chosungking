@@ -16147,6 +16147,20 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
             const isSystem = !pn || pn === 'undefined' || pn === 'null';
 
+            function fillChatRow(row, prefix) {
+                if (!isSystem) {
+                    const name = document.createElement('span');
+                    name.className = prefix + '-name';
+                    name.textContent = pn + ': ';
+                    row.append(name);
+                }
+                const text = document.createElement('span');
+                text.className = prefix + '-text';
+                text.textContent = message;
+                if (isSystem) text.style.cssText = 'color:#fd79a8;font-weight:700';
+                row.append(text);
+            }
+
             // 게임 중 채팅창
 
             const chatMessages = document.getElementById('chatMessages');
@@ -16157,21 +16171,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
                 messageDiv.className = 'chat-message';
 
-                messageDiv.innerHTML = isSystem
-
-                    ? `
-
-                    <span class="chat-text" style="color: #fd79a8; font-weight: 700;">${message}</span>
-
-                `
-
-                    : `
-
-                    <span class="chat-name">${pn}:</span>
-
-                    <span class="chat-text">${message}</span>
-
-                `;
+                fillChatRow(messageDiv, "chat");
 
                 
 
@@ -16207,21 +16207,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
                 mpMessageDiv.className = 'mp-chat-item';
 
-                mpMessageDiv.innerHTML = isSystem
-
-                    ? `
-
-                    <span class="mp-chat-text" style="color: #fd79a8; font-weight: 700;">${message}</span>
-
-                `
-
-                    : `
-
-                    <span class="mp-chat-name">${pn}:</span>
-
-                    <span class="mp-chat-text">${message}</span>
-
-                `;
+                fillChatRow(mpMessageDiv, "mp-chat");
 
                 
 
@@ -19056,8 +19042,8 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
         window.leaveRoom = leaveRoom;
 
     </script>
-    <link rel="stylesheet" href="/phone-room.css?v=4p">
-    <script src="/phone-room.js?v=4p"></script>
+    <link rel="stylesheet" href="/phone-room.css?v=4pc">
+    <script src="/phone-room.js?v=4pc"></script>
 
 </body>
 
