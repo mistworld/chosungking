@@ -50,6 +50,19 @@ const { chromium } = require('playwright');
         joinActiveGame(data);
         if(data.gameMode==='turn') startTurnModeTimer(data);
       },room);
+      if(mode==='time'){
+        const others=room.players.splice(0,3);
+        await page.setViewportSize({width:320,height:220});
+        await page.evaluate(data=>{
+          updateScoreboard({...data,players:data.players.slice(-1)});
+          updateDefinition('단어를 입력하면 뜻이 표시됩니다');
+        },room);
+        await page.waitForSelector('#timedIntro.visible');
+        if(process.env.CHAT_SHOTS) await page.screenshot({path:'../intro220.png'});
+        room.players.unshift(...others);
+        await page.evaluate(data=>updateScoreboard(data),room);
+        await page.waitForSelector('#timedIntro',{state:'hidden'});
+      }
       for(const [width,height] of [[320,305],[360,340],[390,844],[430,932],[384,453],[375,298]]){
         await page.setViewportSize({width,height});
         await page.waitForTimeout(140);
@@ -68,7 +81,7 @@ const { chromium } = require('playwright');
         assert.deepEqual(result,[4,6,[],true],mode+' '+width+'x'+height+' '+JSON.stringify(result));
       }
       await page.setViewportSize({width:360,height:740});
-      for(const height of [320,280,245]){
+      for(const height of (mode==='time'?[320,280,245,220,410,480]:[320,280,245])){
         await page.evaluate(h=>{
           const v=visualViewport;
           Object.defineProperties(v,{offsetTop:{value:42,configurable:true},height:{value:h,configurable:true}});
@@ -81,19 +94,22 @@ const { chromium } = require('playwright');
         }).map(el=>el.id||el.className));
         assert.deepEqual(clipped,[],mode+' keyboard '+height+' '+clipped);
         if(mode==='time'){
+          const gap=await page.evaluate(()=>visualViewport.offsetTop+visualViewport.height-document.querySelector('#wordInput').getBoundingClientRect().bottom);
+          assert.ok(Math.abs(gap-7)<1,'gap '+gap);
           await page.evaluate(()=>{
             updateDefinition('바다에 사는 몸집이 큰 포유류.');
             document.querySelector('#definitionText').dataset.answer='고래';
+            document.querySelector('#definitionText').dataset.points='+10점';
           });
           if(process.env.CHAT_SHOTS) await page.screenshot({path:'../timeMeaning'+height+'.png',clip:{x:0,y:42,width:360,height}});
         }
         await page.evaluate(()=>addChatMessage('노트북','이거 보여? ㅋㅋㅋ 긴 메시지도 확인해볼게!'));
-        await page.waitForSelector('#phonePreview');
+        await page.waitForSelector(mode==='time'?'#phoneBar .unread':'#phonePreview');
         const capture=async name=>{
           if(process.env.CHAT_SHOTS) await page.screenshot({path:'../'+mode+name+height+'.png',clip:{x:0,y:42,width:360,height}});
         };
         await capture('Preview');
-        const previewOK=await page.evaluate(()=>{
+        const previewOK=mode==='time'||await page.evaluate(()=>{
           const r=document.querySelector('#phonePreview').getBoundingClientRect();
           return r.height>=18 && r.top>=document.querySelector('#consonants').getBoundingClientRect().bottom-1 &&
             r.bottom<=document.querySelector('#wordInput').getBoundingClientRect().top+1;
@@ -101,7 +117,7 @@ const { chromium } = require('playwright');
         if(mode==='time') assert.ok(await page.evaluate(()=>{
           const d=document.querySelector('#definitionText').getBoundingClientRect();
           return d.height>=18 && d.top>=document.querySelector('#consonants').getBoundingClientRect().bottom-1 &&
-            d.bottom<=document.querySelector('#phonePreview').getBoundingClientRect().top+1;
+            d.bottom<=document.querySelector('#wordInput').getBoundingClientRect().top+1 && !document.querySelector('#phonePreview');
         }), 'meaning '+height);
         assert.ok(previewOK,mode+' preview '+height);
         await page.click('#phoneBar button[aria-expanded]');
@@ -113,7 +129,7 @@ const { chromium } = require('playwright');
           const box=sel=>document.querySelector(sel).getBoundingClientRect();
           const tiles=box('#consonants'),clock=box(mode==='time'?'#timer':'#phoneBar output');
           const messages=box('#chatMessages'),field=box('#phoneChat input');
-          return [clock.top>=41,clock.height>10,tiles.height>30,tiles.bottom<=messages.top+1,
+          return [clock.top>=41,clock.height>10,tiles.height>30,mode==='time'?messages.bottom<=tiles.top+1:tiles.bottom<=messages.top+1,
             messages.height>=20,messages.bottom<=field.top+1,field.bottom<=43+visualViewport.height,
             document.activeElement===document.querySelector('#phoneChat input')];
         },mode);
@@ -134,6 +150,17 @@ const { chromium } = require('playwright');
         delete visualViewport.offsetTop;
         visualViewport.dispatchEvent(new Event('resize'));
       });
+      if(mode==='time'){
+        await page.click('#timedSettings');
+        if(process.env.CHAT_SHOTS) await page.screenshot({path:'../sound.png'});
+        for(const id of ['modalBgmBtn','modalSfxBtn','modalTypingBtn']){
+          const sel='#'+id, before=await page.innerText(sel);
+          await page.click(sel);
+          assert.notEqual(await page.innerText(sel),before);
+          await page.click(sel);
+        }
+        await page.click('#settingsModal .close');
+      }
       room.endTime=Date.now();
       const me=room.players.at(-1).id;
       room.turnCount={[me]:11};

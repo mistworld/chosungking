@@ -8,6 +8,12 @@
   bar.innerHTML = '<strong></strong><button type="button" aria-expanded="false" aria-controls="chatContainer">채팅</button>';
   document.body.append(bar);
   const info=$('timeModeInfo');
+  const gear=document.createElement('button');
+  gear.id='timedSettings';
+  gear.type='button';
+  gear.setAttribute('aria-label','소리 설정');
+  gear.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4l.7 2.6 2 .9 2.4-1.2 2.2 3.6-2 2v4.2l2 2-2.2 3.6-2.4-1.2-2 .9L14 22h-4l-.7-2.6-2-.9-2.4 1.2-2.2-3.6 2-2V9.9l-2-2 2.2-3.6 2.4 1.2 2-.9Z"/><circle cx="12" cy="12" r="3.4"/></svg>';
+  gear.onclick=()=>openSettings();
   const clock = document.createElement('output');
   bar.insertBefore(clock,bar.lastChild);
   const timer = $('turnModeTimer');
@@ -18,6 +24,7 @@
   new MutationObserver(mirrorTime).observe(timer,{childList:true});
   mirrorTime();
   const toggle = bar.querySelector('button'), label = bar.querySelector('strong');
+  bar.append(gear);
   const form = document.createElement('form');
   form.id = 'phoneChat';
   form.innerHTML = '<input aria-label="방 채팅" placeholder="메시지" enterkeyhint="send" autocomplete="off"><button>전송</button>';
@@ -48,6 +55,11 @@
     clearPreview();
     preview.firstChild.textContent=name;
     preview.lastChild.textContent=row.querySelector('.chat-text').textContent;
+    if(document.body.classList.contains('phone-timed')){
+      toggle.classList.add('unread');
+      toggle.setAttribute('aria-label','채팅, 새 메시지 있음');
+      return;
+    }
     toggle.textContent='채팅 •';
     if(document.body.classList.contains('phone-play')){
       dock.before(preview);
@@ -64,8 +76,13 @@
   function openChat(on) {
     clearPreview();
     const inGame=on && document.body.classList.contains('phone-play');
-    if(inGame) dock.append(historyPanel,form);
-    else if(historyPanel.parentNode===dock){
+    toggle.classList.remove('unread');
+    toggle.removeAttribute('aria-label');
+    if(inGame){
+      if(document.body.classList.contains('phone-timed')) bar.after(historyPanel);
+      else dock.append(historyPanel);
+      dock.append(form);
+    } else if(form.parentNode===dock){
       chat.insertBefore(historyPanel,$('turnModeLeaveBtn'));
       chat.append(form);
     }
@@ -91,6 +108,21 @@
   }).observe(historyPanel,{childList:true});
   const word = $('wordInput');
   const meaning=$('definitionText');
+  const originalHint=word.placeholder;
+  const intro=document.createElement('div');
+  intro.id='timedIntro';
+  intro.innerHTML='<b>혼자 먼저 시작해도 돼요!</b><span>다른 사람이 들어오면 남은 시간 동안 함께해요.</span>';
+  meaning.before(intro);
+  function updateIntro(){
+    const alone=slots.querySelectorAll('[data-player-id]').length===1;
+    const initial=meaning.textContent.trim()==='단어를 입력하면 뜻이 표시됩니다';
+    intro.classList.toggle('visible',alone && initial && !gameState.usedWords?.length);
+  }
+  new MutationObserver(updateIntro).observe(meaning,{childList:true});
+  $('settingsModal').querySelector('.close').addEventListener('click',()=>{
+    if(document.body.classList.contains('phone-timed'))
+      (document.body.classList.contains('phone-chat')?field:word).focus({preventScroll:true});
+  });
   new MutationObserver(()=>{meaning.scrollTop=0}).observe(meaning,{childList:true});
   word.setAttribute('enterkeyhint','send');
   word.setAttribute('autocorrect','off');
@@ -123,6 +155,13 @@
     body.toggle('phone-play',playing);
     body.toggle('phone-results',result);
     const timed=playing && multiplayerState.gameMode==='time';
+    if(timed!==body.contains('phone-timed')){
+      if(!timed && word.placeholder==='두 글자부터 · 순서는 자유') word.placeholder=originalHint;
+      if(timed) word.placeholder='두 글자부터 · 순서는 자유';
+      if(!timed && !$('settingsModal').classList.contains('hidden')) closeSettings();
+      body.toggle('phone-timed',timed);
+    }
+    if(timed) updateIntro();
     if(timed && info.parentNode!==bar) bar.insertBefore(info,toggle);
     if(!timed && info.parentNode===bar) game.prepend(info);
     if (!room) return;

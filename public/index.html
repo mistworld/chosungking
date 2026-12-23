@@ -9668,6 +9668,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
         function updateDefinition(definition) {
 
             delete document.getElementById('definitionText').dataset.answer;
+            delete document.getElementById('definitionText').dataset.points;
             document.getElementById('definitionText').textContent = definition;
 
         }
@@ -10419,6 +10420,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
                     updateDefinition(definition);
                     document.getElementById('definitionText').dataset.answer=wordForGame;
+                    document.getElementById('definitionText').dataset.points='+'+score.total+'점';
 
 
 
@@ -10470,7 +10472,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
                     if (gameState.isMobile) {
 
-                        showScoreToast(emoji, message, score.total);
+                        if (!document.body.classList.contains('phone-timed')) showScoreToast(emoji, message, score.total);
 
                     } else {
 
@@ -19044,8 +19046,8 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
         window.leaveRoom = leaveRoom;
 
     </script>
-    <link rel="stylesheet" href="/phone-room.css?v=4pt">
-    <script src="/phone-room.js?v=4pt"></script>
+    <link rel="stylesheet" href="/phone-room.css?v=4pt2">
+    <script src="/phone-room.js?v=4pt2"></script>
 
 </body>
 
