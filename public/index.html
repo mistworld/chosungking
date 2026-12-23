@@ -9667,6 +9667,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
         function updateDefinition(definition) {
 
+            delete document.getElementById('definitionText').dataset.answer;
             document.getElementById('definitionText').textContent = definition;
 
         }
@@ -10417,6 +10418,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
                     document.getElementById('score').textContent = gameState.score;
 
                     updateDefinition(definition);
+                    document.getElementById('definitionText').dataset.answer=wordForGame;
 
 
 
@@ -19042,8 +19044,8 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
         window.leaveRoom = leaveRoom;
 
     </script>
-    <link rel="stylesheet" href="/phone-room.css?v=4pc">
-    <script src="/phone-room.js?v=4pc"></script>
+    <link rel="stylesheet" href="/phone-room.css?v=4pt">
+    <script src="/phone-room.js?v=4pt"></script>
 
 </body>
 

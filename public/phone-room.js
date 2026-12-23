@@ -7,6 +7,7 @@
   bar.id = 'phoneBar';
   bar.innerHTML = '<strong></strong><button type="button" aria-expanded="false" aria-controls="chatContainer">채팅</button>';
   document.body.append(bar);
+  const info=$('timeModeInfo');
   const clock = document.createElement('output');
   bar.insertBefore(clock,bar.lastChild);
   const timer = $('turnModeTimer');
@@ -89,6 +90,8 @@
       if(row.nodeType===1 && row.isConnected) previewMessage(row);
   }).observe(historyPanel,{childList:true});
   const word = $('wordInput');
+  const meaning=$('definitionText');
+  new MutationObserver(()=>{meaning.scrollTop=0}).observe(meaning,{childList:true});
   word.setAttribute('enterkeyhint','send');
   word.setAttribute('autocorrect','off');
   word.spellcheck=false;
@@ -119,6 +122,9 @@
     body.toggle('phone-room',room);
     body.toggle('phone-play',playing);
     body.toggle('phone-results',result);
+    const timed=playing && multiplayerState.gameMode==='time';
+    if(timed && info.parentNode!==bar) bar.insertBefore(info,toggle);
+    if(!timed && info.parentNode===bar) game.prepend(info);
     if (!room) return;
     if(result){
       label.textContent='게임 결과';

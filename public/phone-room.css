@@ -259,8 +259,9 @@ body.phone-play.phone-tiny.turn-mode #gameScreen #turnAnswer{font-size:18px}
 /* Chat shares the answer area, leaving the question and clock in place. */
 #phoneDock,#phonePreview {display:none}
 body.phone-play.phone-chat #chatContainer,
-body.phone-play.phone-chat #gameScreen :is(#timeModeDefinition,#turnModeUsedWords,.input-section),
-body.phone-play #gameScreen:has(#phonePreview) #timeModeDefinition {display:none!important}
+body.phone-play.phone-chat #gameScreen :is(#turnModeUsedWords,.input-section),
+body.phone-play.turn-mode.phone-chat #gameScreen #timeModeDefinition,
+body.phone-play.turn-mode #gameScreen:has(#phonePreview) #timeModeDefinition {display:none!important}
 body.phone-play.phone-chat #phoneDock {
   display:flex;flex:1 1 0;flex-direction:column;width:100%;min-height:0;gap:4px
 }
@@ -293,11 +294,41 @@ body.phone-room #chatMessages {
 body.phone-play.phone-short.phone-chat {--rows:0!important}
 body.phone-play.phone-chat #gameScreen #phoneDock #chatMessages {scrollbar-width:thin}
 
-body.phone-play.phone-compact:not(.turn-mode) #gameScreen #timeModeInfo .info-box div:first-child{display:none!important}
-body.phone-play.phone-compact:not(.turn-mode) #gameScreen #timeModeInfo .info-box{padding:0!important}
-body.phone-play.phone-compact:not(.turn-mode) #gameScreen #timeModeInfo .info-box div:last-child{font-size:16px!important}
+
+/* Timed play: share the header with the clock to reserve a dictionary row. */
+body:is(.phone-play,.phone-solo):not(.turn-mode) {
+  --paper:#111b31;--chip:#22324e;--ink:#f5f7ff;--muted:#bdcbe1;
+  --accent:#ffc35a;--shade:#b97826;--tile:#fff4da;
+}
+.phone-play #phoneBar:has(#timeModeInfo) strong {display:none}
+.phone-play #phoneBar:has(#timeModeInfo){padding:0 7px;gap:7px}
+.phone-play #phoneBar #timeModeInfo:not(.hidden){
+  display:flex!important;min-width:0!important;flex:1;align-items:center;gap:4px;
+  background:transparent!important;margin:0!important;padding:0!important;
+  height:100%!important;border:none!important;box-shadow:none!important
+}
+.phone-play #phoneBar #timeModeInfo .info-box {display:flex;flex-direction:column;align-items:center;justify-content:center}
+.phone-play #phoneBar #timeModeInfo .info-box div:first-child {font-size:10px!important;display:block!important}
+.phone-play #phoneBar #timeModeInfo .info-box div:last-child {font-size:15px!important}
+.phone-play #phoneBar #timeModeInfo #timer {color:var(--accent)!important}
+.phone-play #phoneBar #timeModeInfo .settings-btn {display:none!important}
+.phone-play:not(.turn-mode) #playerSlotsLeft .player-slot[data-self]{box-shadow:inset 0 0 0 1px #ffbf49!important;background:#41332b!important}
+.phone-play:not(.turn-mode) #playerSlotsLeft .slot-score{color:#ffda8a!important}
+body:is(.phone-play,.phone-solo):not(.turn-mode) #gameScreen #definitionText {
+  width:100%!important;box-sizing:border-box;overflow-wrap:anywhere;
+  font-size:15px!important;line-height:1.35!important;letter-spacing:0;
+  overscroll-behavior:contain;white-space:normal!important;
+}
+:is(.phone-play,.phone-solo):not(.turn-mode) #definitionText[data-answer]::before {
+  content:attr(data-answer) "  ·  ";color:var(--accent);font-weight:900
+}
+.phone-play:not(.turn-mode) #phonePreview b,.phone-play:not(.turn-mode) #chatMessages .chat-name {color:#ffd178}
+body.phone-play:not(.turn-mode) #phonePreview {flex:none;height:26px;font-size:13px}
+body.phone-play.phone-chat:not(.turn-mode) #gameScreen #timeModeDefinition {flex:0 1 42px!important}
 body.phone-play.phone-compact:not(.turn-mode){--key:clamp(31px,calc(var(--space)*.24),50px);--input:38px}
 body.phone-play.phone-compact:not(.turn-mode) #gameScreen:not(.hidden){padding:2px 6px!important;gap:2px!important}
-body.phone-play.phone-compact #phonePreview{font-size:13px}
-body.phone-play.phone-compact:not(.turn-mode) #gameScreen #timeModeInfo {gap:0!important}
-body.phone-play #gameScreen .input-section {min-height:0!important}
+body.phone-play.phone-compact:not(.turn-mode) #phonePreview {height:21px}
+body.phone-play.phone-compact:not(.turn-mode) #gameScreen #definitionText {font-size:14px!important}
+body:is(.phone-play,.phone-solo):not(.turn-mode) .container,
+body.phone-play:not(.turn-mode) #playerSlotsLeft {background:var(--paper)!important;box-shadow:none!important}
+body.phone-solo #gameScreen #timeModeInfo .settings-btn {background:var(--chip)!important;border:0!important}

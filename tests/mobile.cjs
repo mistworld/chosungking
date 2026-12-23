@@ -80,6 +80,13 @@ const { chromium } = require('playwright');
           return r.top<41 || r.bottom>43+visualViewport.height || !r.height;
         }).map(el=>el.id||el.className));
         assert.deepEqual(clipped,[],mode+' keyboard '+height+' '+clipped);
+        if(mode==='time'){
+          await page.evaluate(()=>{
+            updateDefinition('바다에 사는 몸집이 큰 포유류.');
+            document.querySelector('#definitionText').dataset.answer='고래';
+          });
+          if(process.env.CHAT_SHOTS) await page.screenshot({path:'../timeMeaning'+height+'.png',clip:{x:0,y:42,width:360,height}});
+        }
         await page.evaluate(()=>addChatMessage('노트북','이거 보여? ㅋㅋㅋ 긴 메시지도 확인해볼게!'));
         await page.waitForSelector('#phonePreview');
         const capture=async name=>{
@@ -91,6 +98,11 @@ const { chromium } = require('playwright');
           return r.height>=18 && r.top>=document.querySelector('#consonants').getBoundingClientRect().bottom-1 &&
             r.bottom<=document.querySelector('#wordInput').getBoundingClientRect().top+1;
         });
+        if(mode==='time') assert.ok(await page.evaluate(()=>{
+          const d=document.querySelector('#definitionText').getBoundingClientRect();
+          return d.height>=18 && d.top>=document.querySelector('#consonants').getBoundingClientRect().bottom-1 &&
+            d.bottom<=document.querySelector('#phonePreview').getBoundingClientRect().top+1;
+        }), 'meaning '+height);
         assert.ok(previewOK,mode+' preview '+height);
         await page.click('#phoneBar button[aria-expanded]');
         await page.waitForSelector('#phoneDock input');
