@@ -1432,6 +1432,19 @@
 
 
 
+        /* Keep the existing emoji footprint so the keyboard never jumps. */
+        body:not(.turn-mode) #emojiDisplay[data-word] {animation:none}
+        #emojiDisplay[data-word] > div:first-child {position:relative;visibility:hidden;width:100%}
+        #emojiDisplay[data-word] .answer-pop {
+            visibility:visible;position:absolute;inset:0;margin:auto;width:max-content;height:max-content;
+            font-family:inherit;font-size:clamp(32px,4vw,52px);font-weight:900;line-height:1.1;
+            letter-spacing:-.04em;white-space:nowrap;color:#25234a;
+        }
+        @media (prefers-reduced-motion:no-preference){
+            #emojiDisplay[data-word] .answer-pop {animation:answerPop .23s ease-out}
+        }
+        @keyframes answerPop{from{transform:scale(.8);opacity:.3}70%{transform:scale(1.055)}to{transform:scale(1);opacity:1}}
+
         .emoji-text {
 
             font-size: 0.4em;
@@ -9614,7 +9627,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
 
 
-        function updateEmoji(emoji, message, score) {
+        function updateEmoji(emoji, message, score, answer='') {
 
             if (gameState.isMobile) return; // 모바일에서는 이모티콘 표시 안함
 
@@ -9638,6 +9651,16 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
             
 
+            if(answer){
+                emojiDisplay.dataset.word=answer;
+                const slot=emojiDisplay.firstElementChild;
+                if(slot){
+                    const label=document.createElement('span');
+                    label.className='answer-pop';
+                    label.textContent=answer;
+                    slot.appendChild(label);
+                }
+            }else delete emojiDisplay.dataset.word;
             // 모든 애니메이션 클래스 제거
 
             emojiDisplay.classList.remove('emoji-score-10', 'emoji-score-30', 'emoji-score-50', 
@@ -10063,9 +10086,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
                         } else {
 
-                            // "/" 없이 입력하면 무시 (정답으로 처리하지 않음)
-
-                            input.value = '';
+                            turnNotice('내 차례에 다시 제출하세요','wait');
 
                             return;
 
@@ -10207,6 +10228,8 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
 
 
+            // A late dictionary response must not erase the next word being typed.
+            const clearSubmitted=()=>{if(generationAtInput===gameGeneration && input.value.trim()===word) input.value=''};
             try {
 
                 // 🆕 턴제 모드: 현재 턴인지 확인
@@ -10249,7 +10272,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
                             turnNotice('사전 응답 지연 · 다시 입력하세요');
                             playWrongSound();
 
-                            input.value = '';
+                            clearSubmitted();
 
                             return;
 
@@ -10278,7 +10301,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
                         myWord=turnKey(wordForGame);
                         const submission=pendingTurn={start:turnAtInput,definition:data.definitions?.[0]?.definition||data.definition||''};
-                        input.value='';
+                        clearSubmitted();
                         cancelCues();
                         gameState.wordSubmitted = true;
 
@@ -10325,7 +10348,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
                         turnNotice(wordForGame+' · 사전에 없는 단어예요!');
                         playWrongSound();
 
-                        input.value = '';
+                        clearSubmitted();
 
                     }
 
@@ -10385,7 +10408,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
                         playWrongSound();
 
-                        input.value = '';
+                        clearSubmitted();
 
                         return;
 
@@ -10489,7 +10512,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
                     } else {
 
-                        updateEmoji(emoji, message, score.total);
+                        updateEmoji(emoji, message, score.total, wordForGame);
 
                     }
 
@@ -10497,7 +10520,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
 
 
-                    input.value = '';
+                    clearSubmitted();
 
                     input.focus();
 
@@ -10517,7 +10540,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
                     playWrongSound();
 
-                    input.value = '';
+                    clearSubmitted();
 
                 }
 
@@ -10540,7 +10563,7 @@ Tip) 세글자 이상 + 특별초성 활용하기!
 
                 playWrongSound();
 
-                input.value = '';
+                clearSubmitted();
 
             }
 
@@ -18471,6 +18494,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
                 if (isMyTurn && !isEliminated) {
 
                     wordInput.classList.add('my-turn');
+                    if(document.getElementById('turnNotice')?.dataset.kind==='wait') turnNotice();
 
                 } else {
 
@@ -18484,6 +18508,7 @@ if (currentCount > prevCount && lastWord && (lastWord.score || 0) > 0) {
 
                 if (isEliminated) {
 
+                    if(wordInput.placeholder!=='채팅을 입력하세요 (탈락자)') wordInput.value='';
                     wordInput.placeholder = '채팅을 입력하세요 (탈락자)'; // 탈락자는 채팅 입력
 
                 } else {

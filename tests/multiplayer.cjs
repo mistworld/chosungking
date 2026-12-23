@@ -109,7 +109,11 @@ console.log('PASS simultaneous results open once and chat sends once');
 run("gameState.sfxEnabled=true;gameState.gameRunning=true;gameState.isMobile=false;gameState.currentConsonants=['ㅎ','ㅈ','ㅅ','ㅊ','ㅂ','ㄷ'].map(char=>({char}));gameState.score=0;gameState.usedWords=[];gameState.wordDefinitions={};resetScoreQueue()");
 db={valid:true,definitions:[{definition:'설명'}]};
 const wordInput=document.getElementById('wordInput');wordInput.value='화장실';
-await run('Promise.all([checkWord(),checkWord()])');
+const pendingBoth=run('Promise.all([checkWord(),checkWord()])');
+wordInput.value='학생';
+await pendingBoth;
+assert.equal(wordInput.value,'학생');
+assert.equal(elements.emojiDisplay.dataset.word,'화장실');
 assert.equal(run('gameState.score'),100);assert.equal(run('gameState.usedWords.length'),1);
 await run('flushScore()');assert.equal(sent.at(-1).words[0].word,'화장실');
 console.log('PASS real checkWord async validation, double Enter ignored, first correct word synced');
@@ -184,7 +188,17 @@ wordInput.value='용수';await run('checkWord()');
 assert.match(elements.turnNotice.textContent,/사전에 없는/);
 assert.equal(elements.turnAnswer.textContent,'침엽수');
 c.fetch=async()=>({ok:true,json:async()=>({valid:true,definition:'물'})});
-wordInput.value='용수';await run('checkWord()');
+wordInput.value='용수';
+run("multiplayerState.lastRoomData.currentTurnPlayerId='other'");
+await run('checkWord()');
+assert.equal(wordInput.value,'용수');
+assert.equal(elements.turnNotice.dataset.kind,'wait');
+assert.equal(run('gameState.wordSubmitted'),false);
+run("multiplayerState.lastRoomData.currentTurnPlayerId='me'");
+const pendingFirst=run('checkWord()');
+wordInput.value='신용장';
+await pendingFirst;
+assert.equal(wordInput.value,'신용장');
 assert.equal(elements.turnAnswer.textContent,'침엽수');
 run("turnEvents({usedWords:['침엽수','용수'],playerLives:{me:1,other:1}})");
 assert.equal(elements.turnAnswer.textContent,'용수');
@@ -200,6 +214,26 @@ assert.equal(run('gameState.wordSubmitted'),true);
 run("checkTurnAck(multiplayerState.lastRoomData,Date.now()+500)");
 assert.equal(run('gameState.wordSubmitted'),false);
 assert.match(elements.turnNotice.textContent,/정답 미반영/);
+// Reuse two test inputs across independent mocked turns, not live dictionary calls.
+let submissions=0;
+c.fetch=async url=>{
+    if(url.includes('game-state'))submissions++;
+    return {ok:true,json:async()=>({valid:true,definition:'시험'})};
+};
+for(let i=1;i<=600;i++){
+    now+=5000;
+    run("resetTurnEvents({}); gameState.wordSubmitted=false; multiplayerState.lastRoomData.currentTurnPlayerId='other';multiplayerState.lastTurnStartTime=Date.now()");
+    wordInput.value='용수';
+    await run('checkWord()');
+    assert.equal(wordInput.value,'용수');
+    run("multiplayerState.lastRoomData.currentTurnPlayerId='me'");
+    const validating=run('Promise.all([checkWord(),checkWord()])');
+    wordInput.value='신용장';
+    await validating;
+    assert.equal(wordInput.value,'신용장');
+    assert.equal(submissions,i);
+}
+console.log('PASS 600 simulated early Enter, double submit and next draft cycles');
 console.log('PASS 수용 → 용수, duplicate beyond 100, rejected words preserve spotlight, reset');
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
