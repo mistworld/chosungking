@@ -44,7 +44,7 @@ const { chromium } = require('playwright');
       await page.click('#phoneBar button[aria-expanded]');
       const now=Date.now();
       Object.assign(room,{gameStarted:true,roundNumber:1,startTime:now,turnStartTime:now,
-        currentTurnPlayerId:room.players[3].id,usedWords:[],consonants:Array.from('ㄱㄴㄸㅍㄱㄹ',char=>({char}))});
+        currentTurnPlayerId:room.players[3].id,usedWords:[],consonants:Array.from('ㄱㄴㄸㅍㄱㄹ',char=>({char,isSpecial:['ㄸ','ㅍ'].includes(char)}))});
       await page.evaluate(data=>{
         multiplayerState.lastRoomData=data;
         joinActiveGame(data);
@@ -70,7 +70,7 @@ const { chromium } = require('playwright');
           const players=[...document.querySelectorAll('[data-nick]')];
           const letters=[...document.querySelectorAll('.consonant')];
           const timer=document.querySelector(document.body.classList.contains('turn-mode')?
-            (document.body.classList.contains('phone-short')?'#phoneBar output':'#turnModeTimer'):'#timer');
+            '#phoneBar output':'#timer');
           const bad=[...players,...letters,timer,document.querySelector('#wordInput'),document.querySelector('.submit-btn')].filter(el=>{
             const r=el.getBoundingClientRect();
             return r.width<=0 || r.height<10 || r.top<0 || r.bottom>innerHeight+1 || r.left<0 ||
@@ -81,7 +81,7 @@ const { chromium } = require('playwright');
         assert.deepEqual(result,[4,6,[],true],mode+' '+width+'x'+height+' '+JSON.stringify(result));
       }
       await page.setViewportSize({width:360,height:740});
-      for(const height of (mode==='time'?[320,280,245,220,410,480]:[320,280,245])){
+      for(const height of [320,280,245,220,410,480]){
         await page.evaluate(h=>{
           const v=visualViewport;
           Object.defineProperties(v,{offsetTop:{value:42,configurable:true},height:{value:h,configurable:true}});
@@ -103,23 +103,29 @@ const { chromium } = require('playwright');
           });
           if(process.env.CHAT_SHOTS) await page.screenshot({path:'../timeMeaning'+height+'.png',clip:{x:0,y:42,width:360,height}});
         }
+        if(mode==='turn'){
+          await page.evaluate(()=>{
+            showTurnAnswer('기러기','노트북',1,'오릿과의 큰 새. 가을에 우리나라에 온다.');
+          });
+          const bounds=await page.evaluate(()=>{
+            const box=sel=>document.querySelector(sel).getBoundingClientRect();
+            const tiles=box('#consonants'),ans=box('#turnAnswer'),input=box('#wordInput');
+            return [ans.top>=tiles.bottom-1,ans.bottom<=input.top+1,Math.abs(visualViewport.offsetTop+visualViewport.height-input.bottom-7)<1];
+          });
+          assert.ok(bounds.every(Boolean),'turn '+height+' '+bounds);
+        }
         await page.evaluate(()=>addChatMessage('노트북','이거 보여? ㅋㅋㅋ 긴 메시지도 확인해볼게!'));
-        await page.waitForSelector(mode==='time'?'#phoneBar .unread':'#phonePreview');
+        await page.waitForSelector('#phoneBar .unread');
         const capture=async name=>{
           if(process.env.CHAT_SHOTS) await page.screenshot({path:'../'+mode+name+height+'.png',clip:{x:0,y:42,width:360,height}});
         };
         await capture('Preview');
-        const previewOK=mode==='time'||await page.evaluate(()=>{
-          const r=document.querySelector('#phonePreview').getBoundingClientRect();
-          return r.height>=18 && r.top>=document.querySelector('#consonants').getBoundingClientRect().bottom-1 &&
-            r.bottom<=document.querySelector('#wordInput').getBoundingClientRect().top+1;
-        });
         if(mode==='time') assert.ok(await page.evaluate(()=>{
           const d=document.querySelector('#definitionText').getBoundingClientRect();
           return d.height>=18 && d.top>=document.querySelector('#consonants').getBoundingClientRect().bottom-1 &&
             d.bottom<=document.querySelector('#wordInput').getBoundingClientRect().top+1 && !document.querySelector('#phonePreview');
         }), 'meaning '+height);
-        assert.ok(previewOK,mode+' preview '+height);
+        assert.equal(await page.isVisible('#phonePreview'),false);
         await page.click('#phoneBar button[aria-expanded]');
         await page.waitForSelector('#phoneDock input');
         await page.fill('#phoneDock input','나도 보여!');
@@ -129,7 +135,7 @@ const { chromium } = require('playwright');
           const box=sel=>document.querySelector(sel).getBoundingClientRect();
           const tiles=box('#consonants'),clock=box(mode==='time'?'#timer':'#phoneBar output');
           const messages=box('#chatMessages'),field=box('#phoneChat input');
-          return [clock.top>=41,clock.height>10,tiles.height>30,mode==='time'?messages.bottom<=tiles.top+1:tiles.bottom<=messages.top+1,
+          return [clock.top>=41,clock.height>10,tiles.height>30,messages.bottom<=tiles.top+1,
             messages.height>=20,messages.bottom<=field.top+1,field.bottom<=43+visualViewport.height,
             document.activeElement===document.querySelector('#phoneChat input')];
         },mode);
@@ -150,7 +156,7 @@ const { chromium } = require('playwright');
         delete visualViewport.offsetTop;
         visualViewport.dispatchEvent(new Event('resize'));
       });
-      if(mode==='time'){
+      {
         await page.click('#timedSettings');
         if(process.env.CHAT_SHOTS) await page.screenshot({path:'../sound.png'});
         for(const id of ['modalBgmBtn','modalSfxBtn','modalTypingBtn']){
@@ -160,6 +166,20 @@ const { chromium } = require('playwright');
           await page.click(sel);
         }
         await page.click('#settingsModal .close');
+      }
+      if(mode==='turn'){
+        await page.setViewportSize({width:320,height:220});
+        await page.evaluate(data=>{
+          data.currentTurnPlayerId=data.players[1].id;
+          data.turnStartTime=Date.now()-3250;
+          data.turnCount={[data.currentTurnPlayerId]:2};
+          multiplayerState.lastRoomData=data;
+          updateScoreboard(data);
+          startTurnModeTimer(data);
+        },room);
+        await page.waitForSelector('#phoneBar:not(.my-turn) output.urgent');
+        assert.equal(await page.locator('#phoneBar output').evaluate(el=>getComputedStyle(el).color),'rgb(255, 184, 95)');
+        if(process.env.CHAT_SHOTS) await page.screenshot({path:'../opponent.png'});
       }
       room.endTime=Date.now();
       const me=room.players.at(-1).id;

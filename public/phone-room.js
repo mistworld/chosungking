@@ -44,9 +44,8 @@
   preview.setAttribute('aria-live','polite');
   preview.innerHTML='<b></b><span></span>';
   preview.onclick=()=>openChat(true);
-  let expiry;
+
   function clearPreview(){
-    clearTimeout(expiry);
     preview.remove();
   }
   function previewMessage(row){
@@ -55,16 +54,13 @@
     clearPreview();
     preview.firstChild.textContent=name;
     preview.lastChild.textContent=row.querySelector('.chat-text').textContent;
-    if(document.body.classList.contains('phone-timed')){
+    if(document.body.classList.contains('phone-play')){
       toggle.classList.add('unread');
       toggle.setAttribute('aria-label','채팅, 새 메시지 있음');
       return;
     }
     toggle.textContent='채팅 •';
-    if(document.body.classList.contains('phone-play')){
-      dock.before(preview);
-      expiry=setTimeout(clearPreview,3000);
-    } else bar.insertBefore(preview,toggle);
+    bar.insertBefore(preview,toggle);
   }
   field.addEventListener('keydown',e=>e.stopPropagation());
   form.onsubmit = e => {
@@ -79,14 +75,13 @@
     toggle.classList.remove('unread');
     toggle.removeAttribute('aria-label');
     if(inGame){
-      if(document.body.classList.contains('phone-timed')) bar.after(historyPanel);
-      else dock.append(historyPanel);
+      bar.after(historyPanel);
       dock.append(form);
     } else if(form.parentNode===dock){
       chat.insertBefore(historyPanel,$('turnModeLeaveBtn'));
       chat.append(form);
     }
-    toggle.setAttribute('aria-controls',inGame?'phoneDock':'chatContainer');
+    toggle.setAttribute('aria-controls',inGame?'chatMessages phoneDock':'chatContainer');
     document.body.classList.toggle('phone-chat',on);
     toggle.textContent = on ? '닫기' : '채팅';
     toggle.setAttribute('aria-expanded', String(on));
@@ -120,7 +115,7 @@
   }
   new MutationObserver(updateIntro).observe(meaning,{childList:true});
   $('settingsModal').querySelector('.close').addEventListener('click',()=>{
-    if(document.body.classList.contains('phone-timed'))
+    if(document.body.classList.contains('phone-play'))
       (document.body.classList.contains('phone-chat')?field:word).focus({preventScroll:true});
   });
   new MutationObserver(()=>{meaning.scrollTop=0}).observe(meaning,{childList:true});
@@ -148,6 +143,7 @@
     const playing = room && !result && !game.classList.contains('hidden');
     const body = document.body.classList;
     if((!room && body.contains('phone-room')) || playing !== body.contains('phone-play')) {
+      if(body.contains('phone-play') && !$('settingsModal').classList.contains('hidden')) closeSettings();
       openChat(false);
       field.value='';
     }
@@ -158,7 +154,6 @@
     if(timed!==body.contains('phone-timed')){
       if(!timed && word.placeholder==='두 글자부터 · 순서는 자유') word.placeholder=originalHint;
       if(timed) word.placeholder='두 글자부터 · 순서는 자유';
-      if(!timed && !$('settingsModal').classList.contains('hidden')) closeSettings();
       body.toggle('phone-timed',timed);
     }
     if(timed) updateIntro();

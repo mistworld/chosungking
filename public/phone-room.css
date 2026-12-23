@@ -180,7 +180,7 @@ body:is(.phone-play,.phone-solo) #gameScreen #consonants .consonant{
   display:grid!important;place-items:center;box-sizing:border-box;min-width:0!important;width:100%!important;
   height:var(--key)!important;min-height:0!important;padding:0!important;margin:0!important;
   border:0!important;border-radius:clamp(9px,3vw,15px)!important;background:var(--tile)!important;
-  color:#192947!important;font:900 clamp(22px,min(8.7vw,calc(var(--key)*.66)),43px)/1 "Malgun Gothic",sans-serif!important;
+  color:#192947!important;font:900 clamp(23px,min(9.55vw,calc(var(--key)*.77)),48px)/1 "Malgun Gothic",sans-serif!important;
   text-shadow:none!important;box-shadow:0 4px var(--shade),0 6px 9px #14204312!important;
   transform:none!important;animation:none!important;
 }
@@ -259,9 +259,7 @@ body.phone-play.phone-tiny.turn-mode #gameScreen #turnAnswer{font-size:18px}
 /* Chat shares the answer area, leaving the question and clock in place. */
 #phoneDock,#phonePreview {display:none}
 body.phone-play.phone-chat #chatContainer,
-body.phone-play.phone-chat #gameScreen :is(#turnModeUsedWords,.input-section),
-body.phone-play.turn-mode.phone-chat #gameScreen #timeModeDefinition,
-body.phone-play.turn-mode #gameScreen:has(#phonePreview) #timeModeDefinition {display:none!important}
+body.phone-play.phone-chat #gameScreen :is(#turnModeUsedWords,.input-section) {display:none!important}
 body.phone-play.phone-chat #phoneDock {
   display:flex;flex:1 1 0;flex-direction:column;width:100%;min-height:0;gap:4px
 }
@@ -291,8 +289,8 @@ body.phone-room #chatMessages {
 .phone-room #phoneBar #phonePreview {flex:1;max-width:60vw;margin:0 5px;height:80%;font-size:12px}
 .phone-room #phoneBar:has(#phonePreview) strong {display:none}
 .phone-play.phone-short.phone-chat #playerSlotsLeft {display:none!important}
-body.phone-play.phone-short.phone-chat {--rows:0!important}
-body.phone-play.phone-chat #gameScreen #phoneDock #chatMessages {scrollbar-width:thin}
+
+
 
 
 /* Timed play: share the header with the clock to reserve a dictionary row. */
@@ -352,22 +350,21 @@ body.phone-timed #phoneBar:has(#timeModeInfo) {top:calc(var(--top) + 3px);height
 body.phone-timed #phoneBar #timeModeInfo .info-box:nth-child(2){order:-1}
 body.phone-timed #phoneBar #timeModeInfo .info-box:nth-child(2)>div:first-child,
 body.phone-timed:not(.phone-chat) #phoneBar #timeModeInfo .info-box:first-child,
-body.phone-timed.phone-chat #phoneBar #timeModeInfo .info-box:nth-child(3){display:none!important}
+body.phone-play.phone-chat #phoneBar #timeModeInfo .info-box:nth-child(3){display:none!important}
 body.phone-timed.phone-play #phoneBar #timeModeInfo .info-box #timer {color:#de365e!important;font-size:clamp(19px,calc(var(--h)*.068),26px)!important}
 body.phone-timed #timer:after{content:"초";font-size:12px;margin-left:2px}
 body.phone-timed #phoneBar #timeModeInfo .info-box div:last-child {font-size:clamp(15px,calc(var(--h)*.05),21px)!important}
 body.phone-timed #phoneBar #timeModeInfo .info-box div:first-child {font-size:clamp(10px,calc(var(--h)*.033),13px)!important}
 body.phone-timed #phoneBar button{position:relative;padding:0 10px;height:clamp(30px,calc(var(--head)*.8),42px);color:#534b77;background:#f1eef7}
-body.phone-timed #phoneBar #timedSettings{display:grid;place-items:center;padding:0;width:36px;border-radius:11px}
-body.phone-timed #phoneBar .unread:after{content:"";position:absolute;right:1px;top:0;background:#ff4979;border:1px solid white;width:8px;height:8px;border-radius:50%}
+body.phone-play #phoneBar #timedSettings{display:grid;place-items:center;padding:0;width:36px;border-radius:11px}
+body.phone-play #phoneBar .unread:after{content:"";position:absolute;right:1px;top:0;background:#ff4979;border:1px solid white;width:8px;height:8px;border-radius:50%}
 body.phone-timed:not(.phone-results) #playerSlotsLeft{padding:0 var(--pad);background:transparent!important}
 body.phone-timed.phone-play #playerSlotsLeft .player-slot[data-self]{background:#ffe5ee!important;color:#a31a50!important;box-shadow:none!important;border:0!important}
 body.phone-timed #playerSlotsLeft .player-slot .slot-score{color:inherit!important}
 body.phone-timed #playerSlotsLeft [data-self][data-nick]::before{content:"나 · " attr(data-nick)}
 body.phone-timed.phone-play.phone-room .container #gameScreen:not(.hidden){left:4px!important;width:calc(100% - 8px)!important;padding:0 calc(var(--pad) - 4px)!important;gap:var(--gap)!important}
 body.phone-play.phone-timed .container #gameScreen #consonants{
-  background:linear-gradient(120deg,#ffea9e,#ffca6d)!important;border-radius:14px!important;
-  padding:var(--gap) var(--gap) calc(var(--gap) + 3px)!important
+  padding:0 0 4px!important;
 }
 body.phone-timed #gameScreen #consonants .consonant.special{background:linear-gradient(#ff8494,#ec3776)!important;color:white!important;box-shadow:0 3px #ba2657!important}
 body.phone-play.phone-timed #gameScreen #timeModeDefinition {flex:1 1 0!important;max-height:none!important}
@@ -384,24 +381,100 @@ body.phone-timed #timedIntro b {font-size:1.12em}
 body.phone-play.phone-timed #gameScreen #timedIntro.visible+#definitionText{display:none!important}
 body.phone-play.phone-timed #gameScreen .submit-btn{background:linear-gradient(120deg,#f94986,#ff734f)!important;color:white!important}
 body.phone-play.phone-timed.phone-chat {--rows:2!important}
-body.phone-timed.phone-chat #playerSlotsLeft{display:none!important}
-body.phone-timed.phone-chat > #chatMessages{
+body.phone-play.phone-chat #playerSlotsLeft{display:none!important}
+body.phone-play.phone-chat > #chatMessages{
   position:fixed;top:var(--board);left:var(--pad);right:var(--pad);height:calc(var(--row)*2)!important;
   z-index:145;background:#f3f0ff!important;border-radius:10px;color:var(--ink)
 }
 body.phone-timed.phone-chat #chatMessages .chat-name{color:#6439aa}
-body.phone-timed.phone-chat #phoneDock{flex:0 0 var(--input)}
-body.phone-timed #settingsModal:not(.hidden){top:var(--top);height:var(--h);display:flex;position:fixed;inset-inline:0;align-items:center;justify-content:center;z-index:11000;background:#13152880}
-body.phone-timed #settingsModal .settings-content{background:white;color:var(--ink);padding:12px;max-height:96%;border-radius:16px;overflow:auto}
-body.phone-timed #settingsModal .settings-item{display:flex;align-items:center;justify-content:space-between;padding:4px 8px;margin:4px 0}
-body.phone-timed #settingsModal .settings-menu-btn:not(.close){display:none}
+body.phone-play.phone-chat #phoneDock{flex:0 0 var(--input)}
+body.phone-play #settingsModal:not(.hidden){top:var(--top);height:var(--h);display:flex;position:fixed;inset-inline:0;align-items:center;justify-content:center;z-index:11000;background:#13152880}
+body.phone-play #settingsModal .settings-content{background:white;color:var(--ink);padding:12px;max-height:96%;border-radius:16px;overflow:auto}
+body.phone-play #settingsModal .settings-item{display:flex;align-items:center;justify-content:space-between;padding:4px 8px;margin:4px 0}
+body.phone-play #settingsModal .settings-menu-btn:not(.close){display:none}
 
-body.phone-timed #gameScreen .input-section{min-height:0!important;max-height:var(--input)!important}
-body.phone-timed #gameScreen #wordInput,body.phone-timed #gameScreen .submit-btn {min-height:0!important}
+body.phone-play #gameScreen .input-section{min-height:0!important;max-height:var(--input)!important}
+body.phone-play #gameScreen #wordInput,body.phone-play #gameScreen .submit-btn {min-height:0!important}
 body.phone-timed #playerSlotsLeft [data-self][data-nick]::before{color:#a31a50!important}
 body.phone-timed #playerSlotsLeft .player-slot[data-self] .slot-score {color:#a31a50!important}
 body.phone-timed #playerSlotsLeft:not(:has(.player-slot:nth-child(2):not(.empty))) [data-player-id]{grid-column:1/-1}
-body.phone-timed #chatMessages .chat-message {margin:0;padding:1px 7px;line-height:calc(var(--row) - 2px);font-size:13px}
-body.phone-timed #chatMessages .chat-message span{font-size:inherit}
+body.phone-play #chatMessages .chat-message {margin:0;padding:1px 7px;line-height:calc(var(--row) - 2px);font-size:13px}
+body.phone-play #chatMessages .chat-message span{font-size:inherit}
 
 body.phone-timed.phone-play.phone-room .container #gameScreen:not(.hidden){border-radius:0 0 12px 12px!important}
+
+/* Mobile turns retain the desktop palette. Highlight the whole board, not the tile row. */
+body.phone-play.turn-mode {
+  --paper:#15162a;--ink:#f7f7ff;--chip:#2b2b49;--accent:#c4baff;--muted:#d8daef;
+  --h:calc(var(--phone-h) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  --gap:clamp(4px,calc(var(--h)*.018),10px);
+  --pad:clamp(9px,3.5vw,20px);
+  --head:clamp(39px,calc(var(--h)*.16),70px);
+  --row:clamp(23px,calc(var(--h)*.103),43px);
+  --start:calc(var(--board) + var(--rows)*var(--row) + var(--gap));
+  --space:calc(var(--h) - var(--head) - var(--rows)*var(--row) - var(--gap) - 7px);
+  --key:clamp(31px,min(15vw,calc(var(--space)*.285)),81px);
+  --input:clamp(36px,calc(var(--h)*.14),56px);
+  background:linear-gradient(135deg,#1a1a2e,#16213e,#151520)!important
+}
+body.phone-play.turn-mode:before {
+  content:"";position:fixed;pointer-events:none;z-index:155;top:calc(var(--top) + 2px);left:2px;right:2px;
+  height:calc(var(--h) - 4px);box-sizing:border-box;border-radius:16px;border:2px solid #494866
+}
+body.phone-play.turn-mode:has(#consonants.active-turn):before{
+  border-color:#72ffb4;box-shadow:0 0 8px #74ffb8a0,inset 0 0 24px #10f8a224
+}
+body.phone-play.turn-mode #phoneBar{
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px;padding:4px var(--pad) 0;
+  background:transparent;color:#c4baff
+}
+body.phone-play.turn-mode #phoneBar strong{font-size:clamp(13px,4.2vw,20px);max-width:37vw}
+body.phone-play.turn-mode #phoneBar button{position:relative;padding:0 8px;height:clamp(28px,calc(var(--h)*.1),40px);border:1px solid #4b4a70;border-radius:10px;font-size:13px}
+body.phone-play.turn-mode #phoneBar #timedSettings{width:31px}
+body.phone-play.phone-room.turn-mode #phoneBar output{display:block;left:50%;color:#d3d1ff;font:bold clamp(24px,calc(var(--h)*.103),45px)/1 Arial;white-space:nowrap}
+body.phone-play.phone-room.turn-mode #phoneBar.my-turn output{color:#87ffae}
+body.phone-play.phone-room.turn-mode #phoneBar output.urgent{color:#ffb85f}
+body.phone-play.turn-mode #gameScreen #turnModeTimer{display:none!important}
+body.phone-play.turn-mode #playerSlotsLeft{padding:0 var(--pad)}
+body.phone-play.turn-mode #playerSlotsLeft .player-slot:not(.empty){
+  background:linear-gradient(135deg,#252844,#20203b)!important;box-shadow:inset 0 0 0 1px #484967!important;border:none!important
+}
+body.phone-play.turn-mode #playerSlotsLeft .player-slot.current-turn:not(.empty){
+  --ink:#83ffb0;background:#183634!important;box-shadow:inset 0 0 0 1.5px #6bff93!important
+}
+body.phone-play.turn-mode #playerSlotsLeft [data-self][data-nick]::before{content:"나 · " attr(data-nick)}
+body.phone-play.turn-mode.phone-chat > #chatMessages{background:#252844!important}
+body.phone-play.turn-mode .container #gameScreen:not(.hidden),
+body.phone-play.turn-mode .container #gameScreen:not(.hidden):has(#consonants.active-turn){
+  padding:0 var(--pad)!important;gap:var(--gap)!important;box-shadow:none!important;background:transparent!important
+}
+body.phone-play.turn-mode .container #gameScreen #consonants{
+  outline:0!important;border:none!important;box-shadow:none!important;animation:none!important
+}
+body.phone-play.turn-mode #gameScreen #consonants .consonant{
+  border:2px solid #6a6a8a!important;color:white!important;background:#3a3a5a!important;box-shadow:inset 0 -3px #11152a42!important
+}
+body.phone-play.turn-mode #gameScreen #consonants .consonant.special{background:#7979f6!important;border-color:#acacff!important}
+body.phone-play.turn-mode #gameScreen #consonants.timed{padding-bottom:calc(var(--gap) + 4px)!important}
+body.phone-play.turn-mode #gameScreen #turnAnswerRow{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px}
+body.phone-play.turn-mode #gameScreen #turnAnswer{font-size:clamp(19px,min(7.6vw,calc(var(--h)*.09)),36px)}
+body.phone-play.turn-mode #gameScreen #turnBonus{font-size:clamp(12px,3.9vw,18px)}
+body.phone-play.turn-mode #gameScreen #turnWho{max-width:100%;font-size:clamp(12px,3.8vw,16px)}
+body.phone-play.turn-mode #gameScreen #turnAnswer:not(:empty){letter-spacing:.025em}
+body.phone-play.turn-mode #gameScreen #timeModeDefinition{gap:3px;flex-direction:column}
+body.phone-play.turn-mode:not(.phone-compact) #gameScreen #definitionText:not(:empty){
+  display:block!important;flex:0 1 auto!important;min-height:0!important;max-height:2.7em!important;font-size:clamp(13px,4vw,17px)!important;
+  line-height:1.3!important;white-space:normal!important;overflow-wrap:anywhere
+}
+body.phone-play.turn-mode #gameScreen :is(#wordInput,.submit-btn){
+  background:#151520!important;color:#e6e6ff!important;border:2px solid #6a6a8a!important
+}
+body.phone-play.turn-mode #gameScreen #wordInput::placeholder{color:#bdbbd5;opacity:1}
+body.phone-play.turn-mode #gameScreen:has(#consonants.active-turn) :is(#wordInput,.submit-btn){border-color:#6bff85!important}
+body.phone-play.turn-mode #gameScreen:has(#consonants.active-turn) .submit-btn{color:#77ff94!important;box-shadow:0 0 9px #6bff6b50!important}
+body.phone-play.turn-mode #gameScreen:not(:has(#consonants.active-turn)) .submit-btn{color:#acaac8!important}
+
+body.phone-timed #gameScreen #consonants .consonant:not(.special){border:1px solid #f4e2bd!important}
+body.phone-play.turn-mode #phoneBar output{font-variant-numeric:tabular-nums}
+body.phone-play.turn-mode #phoneBar strong{max-width:min(36vw,calc(50vw - 46px))}
+body.phone-play.turn-mode #gameScreen .submit-btn{transition:none!important}
