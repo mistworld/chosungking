@@ -7958,6 +7958,13 @@
         body.turn-mode #turnModeUsedWords .recent {color:#87ffbb!important}
         body.turn-mode #gameScreen .input-section {position:relative}
         @media (min-width:769px) {
+            /* Timed PC: keep Hangul composition anchored and avoid flashing the hint on clear. */
+            body:not(.turn-mode):not(.phone-room):not(.phone-solo):not(.native-app) #wordInput {
+                min-width:0; text-align:left; line-height:1.35;
+            }
+            body:not(.turn-mode):not(.phone-room):not(.phone-solo):not(.native-app) #wordInput:focus::placeholder {
+                opacity:0;
+            }
             body.turn-mode:not(.phone-room) #wordInput,
             body.turn-mode:not(.phone-room) #mpChatInput,
             body.turn-mode:not(.phone-room) #modalChatInput {
@@ -8429,7 +8436,7 @@
             <div class="input-section">
 
                 <span id="turnNotice" role="status"></span>
-                <input type="text" id="wordInput" class="word-input" placeholder="단어 입력" autocomplete="off">
+                <input type="text" id="wordInput" aria-label="단어 입력" class="word-input" placeholder="단어 입력" autocomplete="off">
 
                 <button class="submit-btn" onclick="checkWord()">확인</button>
 
@@ -11745,7 +11752,7 @@ function unlockCues() {
     try {
         if (!ctx) {
             ctx = new (window.AudioContext || window.webkitAudioContext)();
-            for (const file of ['typing.mp3','turn-tap.wav','life-up.wav','life-rival.wav','turn-ready.wav','turn_seconds.mp3','turndeath.mp3','30.mp3','100 110 120.mp3','400.mp3','900.mp3','heart.mp3','out.mp3']) {
+            for (const file of ['typing.mp3','10.mp3','turn-tap.wav','life-up.wav','life-rival.wav','turn-ready.wav','turn_seconds.mp3','turndeath.mp3','30.mp3','100 110 120.mp3','400.mp3','900.mp3','heart.mp3','out.mp3']) {
                 fetch(file).then(r=>{if(!r.ok) throw Error(file); return r.arrayBuffer()})
                     .then(b=>ctx.decodeAudioData(b)).then(b=>{decoded.set(file,b);if(file==='turn_seconds.mp3')armCues()})
                     .catch(e=>console.warn('Audio fallback',file,e));

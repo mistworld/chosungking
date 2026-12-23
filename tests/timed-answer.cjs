@@ -9,10 +9,35 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const file=path.join(__dirname,'../public',decodeURIComponent(u.pathname==='/'?'index.html':u.pathname));
   return fs.existsSync(file)?r.fulfill({path:file}):r.abort();
  });
- for(const width of [1280,1366,1920]){
+ for(const width of [1216,1280,1366,1920]){
  await p.setViewportSize({width,height:Math.round(width*9/16)});
  await p.goto('https://local.test/');
  await p.click('.mode-start-btn.solo');
+ await p.waitForFunction(()=>decoded.has('10.mp3') && decoded.has('turn-tap.wav') && ctx.state==='running',null,{timeout:5000});
+ const stable=await p.evaluate(()=>{
+    const input=document.getElementById('wordInput');
+    input.focus();
+    const {x,y}=input.getBoundingClientRect();
+    for(const word of ['ㅂ','바','반','반ㅅ','반사','','ㅅ','사','사병','']){
+       input.value=word;
+       const rect=input.getBoundingClientRect();
+       if(rect.x!==x||rect.y!==y||document.activeElement!==input||
+          getComputedStyle(input).textAlign!=='left'||getComputedStyle(input,'::placeholder').opacity!=='0')return false;
+    }
+    const played=[];
+    const original=AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start=function(...args){
+        played.push(this.buffer===decoded.get('10.mp3')?'10.mp3':'other');
+        return original.apply(this,args);
+    };
+    gameState.sfxEnabled=true;
+    playScoreSound(10);
+    gameState.sfxEnabled=false;
+    playScoreSound(10);
+    AudioBufferSourceNode.prototype.start=original;
+    return played;
+ });
+ assert.deepEqual(stable,['10.mp3']);
  const result=await p.evaluate(()=>{
  const input=document.getElementById('wordInput');
  const top=()=>input.getBoundingClientRect().top;
