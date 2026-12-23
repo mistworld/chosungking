@@ -11709,7 +11709,7 @@ function unlockCues() {
     try {
         if (!ctx) {
             ctx = new (window.AudioContext || window.webkitAudioContext)();
-            for (const file of ['turn-tap.wav','life-up.wav','life-rival.wav','turn-ready.wav','turn_seconds.mp3','turndeath.mp3','30.mp3','100 110 120.mp3','400.mp3','900.mp3','heart.mp3','out.mp3']) {
+            for (const file of ['typing.mp3','turn-tap.wav','life-up.wav','life-rival.wav','turn-ready.wav','turn_seconds.mp3','turndeath.mp3','30.mp3','100 110 120.mp3','400.mp3','900.mp3','heart.mp3','out.mp3']) {
                 fetch(file).then(r=>{if(!r.ok) throw Error(file); return r.arrayBuffer()})
                     .then(b=>ctx.decodeAudioData(b)).then(b=>{decoded.set(file,b);if(file==='turn_seconds.mp3')armCues()})
                     .catch(e=>console.warn('Audio fallback',file,e));
@@ -11730,7 +11730,9 @@ function soundNode(file,when,vol=1) {
     const src=ctx.createBufferSource();
     src.buffer=buffer;
     src.connect(gain);
-    src.start(when);
+    // Original typing sample first crosses 1% peak at 10.9 ms. Keep the attack intact.
+    if(file==='typing.mp3') src.start(when,0.009);
+    else src.start(when);
 
     return src;
 }
